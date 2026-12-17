@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions, ideas and show & tell
+    url: https://github.com/manustik/fieldllm/discussions
+    about: Ask questions, share your reports and discuss methodology with the community.
+  - name: Report a security vulnerability
+    url: https://github.com/manustik/fieldllm/security/advisories/new
+    about: Please report security issues privately, never in a public issue.

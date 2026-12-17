@@ -12,9 +12,14 @@ const { title, description = SITE.description } = Astro.props;
 const pageTitle = title ? `${title} · ${SITE.name}` : `${SITE.name} — ${SITE.tagline}`;
 const homeHref = withBase("/");
 const methodologyHref = withBase("methodology/");
+const contributeHref = withBase("contribute/");
 const currentPath = Astro.url.pathname;
 const reportsActive = currentPath === homeHref || currentPath === "/" || currentPath.includes("/reports");
 const methodologyActive = currentPath.includes("/methodology");
+const contributeActive = currentPath.includes("/contribute");
+const canonical = Astro.site
+  ? new URL(Astro.url.pathname, Astro.site).href
+  : Astro.url.pathname;
 ---
 
 <!doctype html>
@@ -24,6 +29,13 @@ const methodologyActive = currentPath.includes("/methodology");
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
     <meta name="theme-color" content="#0c1016" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
     <link rel="icon" type="image/svg+xml" href={withBase("favicon.svg")} />
@@ -39,6 +51,7 @@ const methodologyActive = currentPath.includes("/methodology");
         </a>
         <nav class="nav" aria-label="Main">
           <a href={homeHref} class:list={["nav-link", { active: reportsActive }]}>Reports</a>
+          <a href={contributeHref} class:list={["nav-link", { active: contributeActive }]}>Contribute</a>
           <a href={methodologyHref} class:list={["nav-link", { active: methodologyActive }]}>Methodology</a>
           <a href={SITE.repoUrl} class="nav-link" rel="noopener">GitHub ↗</a>
         </nav>
@@ -50,7 +63,11 @@ const methodologyActive = currentPath.includes("/methodology");
     <footer class="footer">
       <div class="container footer-inner">
         <span>Code {SITE.codeLicense} · data {SITE.dataLicense} · no tracking, no accounts.</span>
-        <span><a href={SITE.repoUrl} rel="noopener">Contribute a field report</a></span>
+        <span class="footer-links">
+          <a href={contributeHref}>Contribute</a> ·
+          <a href={methodologyHref}>Methodology</a> ·
+          <a href={SITE.repoUrl} rel="noopener">GitHub</a>
+        </span>
       </div>
     </footer>
   </body>

@@ -1,6 +1,6 @@
 # fieldllm
 
-**Field reports for local LLMs.** Run a one-command workload benchmark against your local model and share a reproducible report.
+**Field reports for local LLMs.** Run a one-command workload benchmark against your local model and share a reproducible report as a pull request.
 
 `fieldllm` measures two workloads against an OpenAI-compatible local runtime (Ollama, LM Studio, llama.cpp server, vLLM…):
 
@@ -22,6 +22,7 @@ Requires Node.js 20+ and a local runtime exposing OpenAI-compatible `/v1/models`
 ```bash
 fieldllm detect      # detected hardware + reachable local runtimes
 fieldllm bench       # measure the loaded model and write <id>.json
+fieldllm submit <id>.json   # validate the report and open a pull request (uses GitHub CLI gh)
 fieldllm profiles    # list workload profiles
 fieldllm validate data/reports --field-only
 fieldllm --help
@@ -53,12 +54,24 @@ fieldllm bench --profiles short-chat --repeats 1
 
 ## Share your report
 
-Reports are plain JSON files validated by CI and published under CC BY 4.0. Copy the generated file to `data/reports/<id>.json` in the repository and open a pull request. Only submit measurements from a machine you actually ran.
+```bash
+fieldllm submit <id>.json
+```
+
+`submit` validates the report locally, forks `manustik/fieldllm` if needed, creates a `report/<id>` branch, pushes `data/reports/<id>.json` and opens a pull request with a summary table of your measurements. It requires the GitHub CLI (`gh`) authenticated (`gh auth login`). Options:
+
+- `--dry-run` — validate the report and print the planned PR without calling GitHub.
+- `--repo <owner/name>` — target repository (default `manustik/fieldllm`).
+
+Reports are plain JSON files validated by CI and published under CC BY 4.0. The maintainer reviews and approves every PR before merge. Only submit measurements from a machine you actually ran. You can also copy the file to `data/reports/<id>.json` in a fork and open a pull request manually.
 
 ## Links
 
 - Repository and dataset: <https://github.com/manustik/fieldllm>
+- Live site: <https://manustik.github.io/fieldllm/>
 - Methodology, privacy and limitations: <https://manustik.github.io/fieldllm/methodology/>
+- Contributing: <https://github.com/manustik/fieldllm/blob/main/CONTRIBUTING.md>
+- Security policy: <https://github.com/manustik/fieldllm/blob/main/SECURITY.md>
 
 ## License
 
