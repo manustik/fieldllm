@@ -33,20 +33,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
-          FALLBACK_SHA: ${{ github.event.workflow_run.head_sha }}
+          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          pr_json="$(gh api "repos/${REPO}/actions/runs/${SOURCE_RUN_ID}/pulls")"
-          pr_count="$(jq 'length' <<<"${pr_json}")"
-          if [ "${pr_count}" -eq 0 ]; then
-            echo "No pull request associated with CI run ${SOURCE_RUN_ID}; nothing to guard."
-            exit 0
+          pr_number="${PR_NUMBER:-}"
+          head_sha="${HEAD_SHA:-}"
+          if [ "${pr_number}" = "null" ]; then pr_number=""; fi
+          if [ "${head_sha}" = "null" ]; then head_sha=""; fi
+          if [ -z "${pr_number}" ] && [ -n "${head_sha}" ]; then
+            commits_pulls="$(gh api "repos/${REPO}/commits/${head_sha}/pulls" 2>/dev/null || echo '[]')"
+            pr_number="$(jq -r '.[0].number // empty' <<<"${commits_pulls}" 2>/dev/null || true)"
+            if [ -n "${pr_number}" ]; then
+              nested_sha="$(jq -r '.[0].head.sha // empty' <<<"${commits_pulls}" 2>/dev/null || true)"
+              if [ -n "${nested_sha}" ]; then head_sha="${nested_sha}"; fi
+            fi
           fi
-          pr_number="$(jq -r '.[0].number' <<<"${pr_json}")"
-          head_sha="$(jq -r '.[0].head.sha // empty' <<<"${pr_json}")"
-          if [ -z "${head_sha}" ]; then
-            head_sha="${FALLBACK_SHA}"
+          if [ -z "${pr_number}" ] || [ -z "${head_sha}" ]; then
+            echo "::error::Could not map this CI run to a pull request (pr_number='${pr_number}', head_sha='${head_sha}'). No passing guard check was published; the maintainer must review manually."
+            exit 1
           fi
           echo "PR #${pr_number} head ${head_sha}"
 
