@@ -40,7 +40,7 @@ Out of scope: vulnerabilities in third-party local runtimes or model weights, de
 
 - Default workflow permissions are **read-only**; Actions cannot create or approve pull requests.
 - Every workflow declares its own least-privilege `permissions`, and only the Pages deploy job gets `pages: write` and `id-token: write`.
-- All third-party actions are pinned to full commit SHAs, and the repository setting **Require actions to be pinned to a full-length commit SHA** is enabled.
+- Every action used by workflows is pinned to a full commit SHA, and workflow changes are reviewed through CODEOWNERS. The repository-wide "require SHA pinning" enforcement toggle is kept off because GitHub's official Pages actions internally reference nested actions by tag, which that toggle blocks at deploy time.
 - PR workflows triggered from forks require maintainer approval, never use `pull_request_target`, and never receive repository secrets. CI runs only build, tests, validation and the publish-safety guard.
 - No workflow publishes to npm. Releases are published manually by the maintainer with npm 2FA; there is no `NPM_TOKEN` in CI.
 - Dependabot alerts, automated security fixes and weekly Dependabot PRs for npm and GitHub Actions are enabled, and those PRs need the same review and checks as any other change.

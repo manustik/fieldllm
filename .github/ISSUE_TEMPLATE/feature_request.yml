@@ -1,0 +1,38 @@
+name: Feature or contribution idea
+description: Suggest a workload profile, runtime, site feature, doc improvement or other idea.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: The use case, friction or gap you are seeing.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How could it work? Include examples or links if you have them.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - CLI / npm package
+        - Workload profile or methodology
+        - Runtime support
+        - Dataset or validation
+        - Website
+        - Docs / translations
+        - Security / CI
+        - Something else
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would be interested in working on this (the maintainer will confirm scope first).
+        - label: I can help test this on my hardware.

@@ -1,0 +1,44 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Package versions: `fieldllm` (CLI) and `fieldllm-core` (shared schema/verdicts).
+
+## [0.2.0] - 2026-12-17
+
+Published as `fieldllm@0.2.0` (uses `fieldllm-core@0.1.0`).
+
+### Added
+
+- `fieldllm submit <report.json>` to validate a report and open a pull request adding it to `data/reports/<id>.json` using the GitHub CLI (`gh api`), with no repository clone or local git state required. Contributors get a fork and cross-repository PR; the maintainer opens a branch and PR directly. Supports `--repo <owner/name>` and `--dry-run`.
+- Unit tests with an injected fake `gh` runner covering maintainer flow, contributor/fork flow, auth errors, missing `gh`, existing branches, dry-run, example rejection, file validation and PR body generation.
+- `scripts/check-publish-safety.mjs` and the `pnpm verify:publish-safety` check: fails CI if a publishable package adds lifecycle/install scripts, dependencies outside the reviewed allowlist, non-registry dependency specs, `publishConfig` overrides, files outside `dist/`, native addons, a committed `.npmrc`, or bare imports outside `node:`/relative/allowlist. Runs in CI and the Pages deploy workflow.
+- Repository governance files: `.github/CODEOWNERS` (`@manustik` review on everything), `SECURITY.md`, `RELEASING.md`, `CHANGELOG.md`, `CONTRIBUTING.md` overhaul, `CODE_OF_CONDUCT.md`, Dependabot config for npm and GitHub Actions, issue templates (bug report, feature request) and a pull request template.
+- Community docs and assets: README overhaul with banner, screenshot, badges, runtime table, contribution paths and roadmap; Spanish README (`README.es.md`); `docs/launch.md` launch kit.
+- Site: new `/contribute/` page, hero/footer links to Contribute, CTA band inviting visitors to add their machine, Open Graph/canonical metadata, and contributing/security details in the methodology page.
+- `fieldllm bench` now suggests `fieldllm submit <file>` when the report is written outside `data/reports/`.
+
+### Security
+
+- `main` branch protection: pull requests required, 1 approving review from code owner `@manustik`, approval of the most recent push, stale reviews dismissed, required `check` CI status with strict/up-to-date branch, resolved conversations, linear history, no force pushes, no branch deletion; squash-only merges with automatic head-branch deletion.
+- GitHub Actions hardening: read-only default workflow permissions (Actions cannot approve PRs), least-privilege per-workflow/per-job permissions, fork PR workflows require maintainer approval, no `pull_request_target`, no secrets in PR workflows, all workflow actions pinned to full-length commit SHAs, Dependabot alerts and automated security fixes, secret scanning with push protection, private vulnerability reporting.
+- Publishing remains manual, maintainer-only and protected by npm 2FA. No npm token is stored in CI, and no workflow auto-publishes.
+- npm session tokens are kept only in the maintainer's user-level `~/.npmrc` and logged out when no longer needed.
+
+## [0.1.0] - 2026-12-17
+
+First public release: `fieldllm@0.1.0` and `fieldllm-core@0.1.0`.
+
+### Added
+
+- CLI: `fieldllm detect`, `bench`, `profiles`, `validate`, `schema`.
+- Workload profiles: `short-chat` (~256 prompt tokens, up to 128 output tokens, 3 runs) and `long-context` (~8,192 prompt tokens, up to 64 output tokens, 1 run).
+- Metrics: TTFT, effective prefill (tok/s), decode (tok/s), prompt/output tokens, per-profile verdicts (`Smooth` / `Usable` / `Sluggish` / `Not recommended`) derived from measured medians.
+- Cache-busted prompts: every run uses a fresh session nonce and variant in the opening tokens so Ollama/llama.cpp prompt caching cannot inflate results.
+- Runtime support: Ollama (version and model metadata from native API), LM Studio, llama.cpp server, vLLM and any OpenAI-compatible endpoint; retry without `stream_options` when a server rejects it, with estimated token usage flagged when the API omits usage.
+- Report schema (Zod + generated JSON Schema) with semantic validation; privacy-conscious hardware detection (no hostname, username, IP or serial).
+- Static Astro site deployed to GitHub Pages at <https://manustik.github.io/fieldllm/> with filterable reports, report detail pages and methodology page.
+- First real field report: `llama3.2:1b` on an Intel i5-12400 (CPU-only), Ollama 0.40.23 — `short-chat` Usable (TTFT 1.44 s, decode 12.1 tok/s), `long-context` Sluggish (6,583-token prompt, TTFT 53.1 s, prefill 123.9 tok/s, decode 7.6 tok/s).
+
+[0.2.0]: https://www.npmjs.com/package/fieldllm/v/0.2.0
+[0.1.0]: https://www.npmjs.com/package/fieldllm/v/0.1.0
