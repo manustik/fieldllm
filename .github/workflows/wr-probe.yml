@@ -1,0 +1,12 @@
+name: WR probe
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "workflow_run works for ${{ github.event.workflow_run.head_sha }}"
