@@ -16,7 +16,8 @@
 - [ ] Field reports were measured on a real machine and not edited by hand (unique `id`, filename matches, `source: "field"`).
 - [ ] No secrets, tokens, `.npmrc`, personal data or hostnames were added.
 - [ ] No new runtime dependencies, install/lifecycle scripts, `publishConfig` overrides or files outside `dist/` were added. If the publish-safety guard changed, I explained why below.
-- [ ] Workflow or repository-config changes do not expose secrets to pull requests, do not use `pull_request_target`, and keep actions pinned to full commit SHAs.
+- [ ] Workflow or repository-config changes do not expose secrets to pull requests, keep actions pinned to full commit SHAs, and do not modify the base-branch `security-guard` workflow (the only `pull_request_target` workflow, which never checks out PR code).
+- [ ] If this PR touches CI, security, dependency or publishing files (the `security-guard` check lists them), I understand the maintainer must review those changes and add the `security-approved` label before merge.
 - [ ] I understand every PR requires maintainer review and approval from @manustik before it can be merged.
 
 ## Notes for reviewers

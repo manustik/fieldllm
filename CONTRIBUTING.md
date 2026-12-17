@@ -53,6 +53,7 @@ Rules for reports:
 - External contributors work from forks. PR workflows from forks require maintainer approval before running and never receive repository secrets.
 - Keep pull requests focused, link the related issue and fill in the PR template.
 - Security-sensitive surfaces (`.github/`, `packages/`, `scripts/`, `package.json`, lockfile, `publishConfig`, dependencies, `files`/`bin`, workflows) get extra review. Explain any change there; do not touch them just to make CI pass.
+- A required base-branch guard (`security-guard` workflow) fails any PR that touches `.github/**`, `scripts/**`, root `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `SECURITY.md`, `RELEASING.md` or package `package.json`/`tsconfig.json` until the maintainer reviews those changes and adds the `security-approved` label. Only the maintainer can add labels — it is an explicit approval step, not a bypass.
 
 ## Supply-chain rules (npm packages)
 

@@ -1,0 +1,44 @@
+name: Security guard
+
+# This workflow is intentionally triggered with pull_request_target: GitHub runs
+# the version from the protected base branch, NOT the version in the pull request.
+# It never checks out or executes pull request code, uses a read-only token, no
+# third-party actions and no repository secrets. It only inspects the PR file
+# list through the API and enforces an explicit maintainer label for sensitive
+# CI / security / dependency / publishing changes.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  guard:
+    name: security-guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require maintainer approval label for sensitive changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          set -euo pipefail
+          changed="$(gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/files?per_page=100" --jq '.[].filename')"
+          echo "Changed files:"
+          printf '%s\n' "$changed"
+          sensitive="$(printf '%s\n' "$changed" | grep -E '^(\.github/|scripts/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|SECURITY\.md$|RELEASING\.md$|packages/[^/]+/(package\.json|tsconfig\.json)$)' || true)"
+          if [ -z "$sensitive" ]; then
+            echo "No CI, security, dependency or publishing files changed. Guard passed."
+            exit 0
+          fi
+          printf 'Sensitive files changed:\n%s\n' "$sensitive"
+          if printf ',%s,' "$PR_LABELS" | grep -q ',security-approved,'; then
+            echo "The maintainer added the 'security-approved' label after review. Guard passed."
+            exit 0
+          fi
+          echo "::error::This PR changes CI, security, dependency or publishing files. After reviewing those changes, the maintainer (@manustik) must add the 'security-approved' label (only maintainers can add labels)."
+          exit 1
