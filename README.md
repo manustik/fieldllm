@@ -2,7 +2,7 @@
 
 **Field reports for local LLMs.** Crowdsourced, workload-based benchmarks that answer: _will this model actually run well on my machine?_
 
-[Live site](https://manustik.github.io/fieldllm/) · [Repository](https://github.com/manustik/fieldllm) · [Methodology](https://manustik.github.io/fieldllm/methodology/)
+[Live site](https://manustik.github.io/fieldllm/) · [npm](https://www.npmjs.com/package/fieldllm) · [Repository](https://github.com/manustik/fieldllm) · [Methodology](https://manustik.github.io/fieldllm/methodology/)
 
 > Status: early MVP. The CLI, schema, dataset pipeline and static site work; the first real field reports are being collected.
 
@@ -26,10 +26,8 @@ See the [methodology](site/src/pages/methodology.astro) for metric definitions, 
 
 Requirements: Node.js 20+ and a local OpenAI-compatible runtime (Ollama, LM Studio, llama.cpp server, vLLM, or any other server exposing `/v1/chat/completions` and `/v1/models`).
 
-> The npm package is not published yet. Until the first release, run the CLI from source (see [Run from source](#run-from-source)).
-
 ```bash
-npm install -g fieldllm   # after the first npm release
+npm install -g fieldllm
 fieldllm detect
 fieldllm bench
 ```
