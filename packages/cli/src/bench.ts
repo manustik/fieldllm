@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { ProfileId, ProfileResult, RunResult } from "@fieldllm/core";
 import { buildPrompt, estimatePromptTokens } from "./prompts.js";
 
@@ -17,6 +18,8 @@ export interface BenchProfileOptions {
   maxOutputTokens: number;
   repeats: number;
   timeoutMs: number;
+  /** Override the random cache-busting nonce (mainly for tests). */
+  sessionNonce?: string;
   onProgress?: (message: string) => void;
 }
 
@@ -306,10 +309,16 @@ export function summarizeRuns(runs: RunResult[]): ProfileResult["summary"] {
 }
 
 export async function benchProfile(options: BenchProfileOptions): Promise<ProfileResult> {
-  const prompt = buildPrompt(options.profile, options.targetPromptTokens);
+  // Every run gets a unique prompt: same size and shape, but a fresh nonce and
+  // variant in the opening tokens so runtime prompt caches cannot be reused.
+  const sessionNonce = options.sessionNonce ?? randomBytes(4).toString("hex");
   const runs: RunResult[] = [];
 
   for (let attempt = 1; attempt <= options.repeats; attempt += 1) {
+    const prompt = buildPrompt(options.profile, options.targetPromptTokens, {
+      variant: attempt - 1,
+      nonce: sessionNonce,
+    });
     options.onProgress?.(`${options.profile}: run ${attempt}/${options.repeats}`);
     const run = await runOnce({
       baseUrl: options.baseUrl,

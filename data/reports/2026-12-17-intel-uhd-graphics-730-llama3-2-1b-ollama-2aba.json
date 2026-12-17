@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "id": "2026-12-17-intel-uhd-graphics-730-llama3-2-1b-ollama-2aba",
+  "createdAt": "2026-12-17T15:06:41.627Z",
+  "source": "field",
+  "reporter": null,
+  "hardware": {
+    "os": "windows",
+    "osVersion": "10.0.26300",
+    "arch": "x64",
+    "cpu": {
+      "model": "12th Gen Intel(R) Core(TM) i5-12400",
+      "logicalCores": 12
+    },
+    "ramGb": 7.7,
+    "gpus": [
+      {
+        "name": "Intel(R) UHD Graphics 730",
+        "vramGb": null,
+        "backend": "unknown"
+      }
+    ]
+  },
+  "runtime": {
+    "name": "ollama",
+    "version": "0.40.23"
+  },
+  "model": {
+    "id": "llama3.2:1b",
+    "family": "llama",
+    "parametersB": 1.2,
+    "quantization": "Q8_0",
+    "sizeGb": 1.2
+  },
+  "profiles": [
+    {
+      "profile": "short-chat",
+      "settings": {
+        "targetPromptTokens": 256,
+        "maxOutputTokens": 128,
+        "repeats": 3,
+        "temperature": 0
+      },
+      "summary": {
+        "promptTokensMedian": 235,
+        "outputTokensMedian": 128,
+        "ttftMsMedian": 1441.8,
+        "totalMsMedian": 12215.7,
+        "prefillTokPerSecMedian": 163,
+        "decodeTokPerSecMedian": 12.1
+      },
+      "runs": [
+        {
+          "ok": true,
+          "ttftMs": 1736.8,
+          "totalMs": 12215.7,
+          "promptTokens": 235,
+          "outputTokens": 128,
+          "prefillTokPerSec": 135.3,
+          "decodeTokPerSec": 12.1,
+          "usageSource": "api"
+        },
+        {
+          "ok": true,
+          "ttftMs": 1441.8,
+          "totalMs": 12232.8,
+          "promptTokens": 235,
+          "outputTokens": 128,
+          "prefillTokPerSec": 163,
+          "decodeTokPerSec": 11.8,
+          "usageSource": "api"
+        },
+        {
+          "ok": true,
+          "ttftMs": 1365,
+          "totalMs": 10170.8,
+          "promptTokens": 235,
+          "outputTokens": 128,
+          "prefillTokPerSec": 172.2,
+          "decodeTokPerSec": 14.4,
+          "usageSource": "api"
+        }
+      ]
+    },
+    {
+      "profile": "long-context",
+      "settings": {
+        "targetPromptTokens": 8192,
+        "maxOutputTokens": 64,
+        "repeats": 1,
+        "temperature": 0
+      },
+      "summary": {
+        "promptTokensMedian": 6583,
+        "outputTokensMedian": 64,
+        "ttftMsMedian": 53110.6,
+        "totalMsMedian": 61374.7,
+        "prefillTokPerSecMedian": 123.9,
+        "decodeTokPerSecMedian": 7.6
+      },
+      "runs": [
+        {
+          "ok": true,
+          "ttftMs": 53110.6,
+          "totalMs": 61374.7,
+          "promptTokens": 6583,
+          "outputTokens": 64,
+          "prefillTokPerSec": 123.9,
+          "decodeTokPerSec": 7.6,
+          "usageSource": "api"
+        }
+      ]
+    }
+  ],
+  "notes": "CPU-only run. Dedicated Ollama server started with OLLAMA_CONTEXT_LENGTH=8192 so the long-context prompt is not truncated."
+}

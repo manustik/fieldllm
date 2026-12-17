@@ -408,11 +408,20 @@ async function cmdBench(flags: Record<string, string | boolean>): Promise<number
   }
   console.log("");
   console.log(green(`Wrote ${destination}`));
-  console.log(
-    dim(
-      `Share it: copy the file to data/reports/${report.id}.json in the fieldllm repo and open a pull request.`,
-    ),
-  );
+  const normalizedDestination = destination.split(path.sep).join("/");
+  if (normalizedDestination.includes("/data/reports/")) {
+    console.log(
+      dim(
+        "Next: run `fieldllm validate data/reports --field-only` (or `pnpm validate:data`) and open a pull request.",
+      ),
+    );
+  } else {
+    console.log(
+      dim(
+        `Share it: copy the file to data/reports/${report.id}.json in the fieldllm repo and open a pull request.`,
+      ),
+    );
+  }
   return 0;
 }
 

@@ -105,6 +105,18 @@ describe("prompts", () => {
     expect(estimatePromptTokens(longPrompt)).toBeGreaterThan(7500);
     expect(longPrompt.length).toBeGreaterThan(prompt.length * 10);
   });
+
+  it("cache-busts prompts by nonce and variant", () => {
+    const base = buildPrompt("long-context", 8192, { variant: 0, nonce: "aaaa" });
+    const otherNonce = buildPrompt("long-context", 8192, { variant: 0, nonce: "bbbb" });
+    const otherVariant = buildPrompt("long-context", 8192, { variant: 1, nonce: "aaaa" });
+    expect(base).not.toBe(otherNonce);
+    expect(base).not.toBe(otherVariant);
+    // The difference must appear in the opening tokens, not only at the end,
+    // so prefix caches cannot be reused.
+    expect(base.split("\n")[0]).not.toBe(otherNonce.split("\n")[0]);
+    expect(base.split("\n")[0]).not.toBe(otherVariant.split("\n")[0]);
+  });
 });
 
 describe("runOnce", () => {

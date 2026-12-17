@@ -55,9 +55,12 @@ const verdictRows = [
 
     <h2>Workload profiles</h2>
     <p>
-      Each report runs one or more profiles. The prompt is deterministic synthetic filler prose plus
-      an instruction at the end that asks for a long numbered list; the model has to attend to the
-      full context to comply. Repeats use the identical prompt on purpose.
+      Each report runs one or more profiles. The prompt is synthetic filler prose of the same size
+      and shape plus an instruction at the end that asks for a long numbered list; the model has to
+      attend to the full context to comply. Every run uses a fresh prompt with a unique session nonce
+      and variant marker in its opening tokens: runtimes such as Ollama cache prompt processing for
+      identical prompts, so without cache-busting later repeats (and even later sessions) would
+      report unrealistically low TTFT and inflated prefill.
     </p>
     <ul>
       {
