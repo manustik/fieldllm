@@ -71,3 +71,5 @@ In the meantime, the ultimate protection is that CI has no publishing rights: ev
 ## A note on trust
 
 No process is perfect: a maintainer can still make a mistake, and third-party dependencies (such as `astro` for the site or `zod` for the schema) are outside this repository's control. Pin your installs, review release diffs, and report anything that looks off.
+
+<!-- guard sensitive probe -->
