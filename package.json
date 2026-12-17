@@ -13,8 +13,9 @@
     "test": "pnpm --filter fieldllm-core --filter fieldllm test",
     "validate:data": "node packages/cli/dist/index.js validate data/reports --field-only",
     "validate:examples": "node packages/cli/dist/index.js validate data/examples",
+    "verify:publish-safety": "node scripts/check-publish-safety.mjs",
     "schema": "node packages/cli/dist/index.js schema --out schema/report.schema.json",
-    "check": "pnpm build && pnpm test && pnpm validate:data && pnpm validate:examples",
+    "check": "pnpm build && pnpm verify:publish-safety && pnpm test && pnpm validate:data && pnpm validate:examples",
     "dev:site": "pnpm --filter @fieldllm/site dev",
     "build:site": "pnpm --filter @fieldllm/site build"
   }

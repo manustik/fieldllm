@@ -1,0 +1,64 @@
+# Security policy
+
+fieldllm is a small open-source project that publishes CLI packages to npm and a static site to GitHub Pages. We take supply-chain and repository security seriously, especially because contributions are welcome from anyone.
+
+## Reporting a vulnerability
+
+**Please do not open a public issue for security problems.**
+
+Use GitHub's private vulnerability reporting: go to the **Security** tab of [manustik/fieldllm](https://github.com/manustik/fieldllm/security) and click **Report a vulnerability**, or open [a new private advisory](https://github.com/manustik/fieldllm/security/advisories/new).
+
+Include what you found, how to reproduce it, affected versions/commits, and impact. We aim to acknowledge reports within 5 working days and to agree on a disclosure timeline with you (usually up to 90 days). Credit is given in the advisory and release notes unless you prefer to stay anonymous.
+
+## Supported versions
+
+| Version | Supported |
+| --- | --- |
+| `fieldllm` 0.2.x (latest) | Yes |
+| `fieldllm-core` 0.1.x (latest) | Yes |
+| Older versions | Best effort only |
+
+## What is in scope
+
+- The `fieldllm` CLI and `fieldllm-core` packages (source, build and published npm tarballs)
+- GitHub Actions workflows and repository settings
+- The dataset pipeline, validation and the static site
+- Anything that could let an outside contributor inject code into a published package, modify `main`, or leak credentials
+
+Out of scope: vulnerabilities in third-party local runtimes or model weights, denial of service from running a huge model on your own machine, and issues that require the maintainer's own credentials.
+
+## How the repository and releases are protected
+
+### Repository governance
+
+- `main` is protected: changes must go through a pull request with **1 approving review from the code owner** (`@manustik`, see [`.github/CODEOWNERS`](.github/CODEOWNERS)), green required CI status `check`, an up-to-date branch, resolved review conversations and approval of the most recent push.
+- Force pushes, branch deletion, merge commits and rebase merges are disabled; only **squash merge** is allowed, and head branches are deleted automatically.
+- Only the maintainer has write access. Anyone else contributes from a fork. Administrators (the single maintainer) keep the ability to bypass rules for their own maintenance PRs; if a second maintainer is ever added, admin bypass should be disabled so every change needs a second pair of eyes.
+- GitHub Discussions is the place for questions and ideas; issues are welcome for bugs and feature requests.
+
+### GitHub Actions
+
+- Default workflow permissions are **read-only**; Actions cannot create or approve pull requests.
+- Every workflow declares its own least-privilege `permissions`, and only the Pages deploy job gets `pages: write` and `id-token: write`.
+- All third-party actions are pinned to full commit SHAs, and the repository setting **Require actions to be pinned to a full-length commit SHA** is enabled.
+- PR workflows triggered from forks require maintainer approval, never use `pull_request_target`, and never receive repository secrets. CI runs only build, tests, validation and the publish-safety guard.
+- No workflow publishes to npm. Releases are published manually by the maintainer with npm 2FA; there is no `NPM_TOKEN` in CI.
+- Dependabot alerts, automated security fixes and weekly Dependabot PRs for npm and GitHub Actions are enabled, and those PRs need the same review and checks as any other change.
+- Secret scanning, push protection and private vulnerability reporting are enabled.
+
+### npm publishing
+
+- Published packages are **inert**: no `preinstall`, `install`, `postinstall`, `prepare`, `prepack`, `prepublishOnly` or other lifecycle scripts. This is enforced in CI by [`scripts/check-publish-safety.mjs`](scripts/check-publish-safety.mjs).
+- The guard also fails CI if a package adds dependencies outside the reviewed allowlist (`zod` only for `fieldllm-core`; `fieldllm-core` only for `fieldllm`), uses non-registry dependency specs, adds `publishConfig` overrides, ships files outside `dist/`, adds native addons or `.npmrc` files, or imports bare modules outside `node:` builtins, relative files and the allowlist.
+- `files` is `["dist"]`; the tarballs contain only compiled JavaScript, type declarations, source maps, `README.md`, `LICENSE` and `package.json`.
+- Publishing is a manual maintainer action from a clean, reviewed `main` after `pnpm check` and a clean-install smoke test, with npm 2FA (`auth-and-writes`). See [RELEASING.md](RELEASING.md).
+- npm session tokens live only in the maintainer's user-level `~/.npmrc` (never in the repository) and are logged out when no longer needed. The maintainer's npm account has 2FA for writes; no bypass-2FA granular tokens are used.
+
+### Dataset and site
+
+- Reports in `data/reports/` are plain JSON validated by the schema and semantic checks in CI; they contain measurements and hardware metadata only. They are never executed.
+- The site is a static Astro build from validated JSON with no backend, no accounts, no tracking and no client-side remote scripts.
+
+## A note on trust
+
+No process is perfect: a maintainer can still make a mistake, and third-party dependencies (such as `astro` for the site or `zod` for the schema) are outside this repository's control. Pin your installs, review release diffs, and report anything that looks off.

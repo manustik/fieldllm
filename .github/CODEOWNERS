@@ -1,0 +1,12 @@
+# Every change requires review from the code owner (@manustik).
+* @manustik
+
+# Sensitive surfaces called out explicitly so reviews pay extra attention here:
+/.github/        @manustik
+/packages/       @manustik
+/scripts/        @manustik
+/site/           @manustik
+/data/           @manustik
+/package.json    @manustik
+/pnpm-lock.yaml  @manustik
+/pnpm-workspace.yaml @manustik
