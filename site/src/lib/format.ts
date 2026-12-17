@@ -1,4 +1,4 @@
-import type { Report } from "@fieldllm/core";
+import type { Report } from "fieldllm-core";
 
 export function formatTokPerSec(value: number | null | undefined, digits = 1): string {
   return value == null ? "—" : `${value.toFixed(digits)} tok/s`;

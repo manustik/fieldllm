@@ -1,4 +1,4 @@
-import type { VerdictLevel } from "@fieldllm/core";
+import type { VerdictLevel } from "fieldllm-core";
 
 const useColor = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
 

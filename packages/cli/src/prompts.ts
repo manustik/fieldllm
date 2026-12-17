@@ -1,4 +1,4 @@
-import type { ProfileId } from "@fieldllm/core";
+import type { ProfileId } from "fieldllm-core";
 
 const FILLER_SENTENCES = [
   "The morning train left the station before the rain had fully stopped.",

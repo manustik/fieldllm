@@ -13,7 +13,7 @@ import {
   type ProfileResult,
   type Report,
   type RuntimeInfo,
-} from "@fieldllm/core";
+} from "fieldllm-core";
 import { benchProfile, warmupModel } from "./bench.js";
 import { detectHardware } from "./hardware.js";
 import {

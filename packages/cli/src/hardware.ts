@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import os from "node:os";
 import { promisify } from "node:util";
-import type { Gpu, Hardware } from "@fieldllm/core";
+import type { Gpu, Hardware } from "fieldllm-core";
 
 const execFileAsync = promisify(execFile);
 

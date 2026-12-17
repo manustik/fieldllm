@@ -10,7 +10,7 @@
   },
   "scripts": {
     "build": "pnpm -r build",
-    "test": "pnpm --filter @fieldllm/core --filter fieldllm test",
+    "test": "pnpm --filter fieldllm-core --filter fieldllm test",
     "validate:data": "node packages/cli/dist/index.js validate data/reports --field-only",
     "validate:examples": "node packages/cli/dist/index.js validate data/examples",
     "schema": "node packages/cli/dist/index.js schema --out schema/report.schema.json",

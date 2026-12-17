@@ -10,7 +10,7 @@ importers:
 
   packages/cli:
     dependencies:
-      '@fieldllm/core':
+      fieldllm-core:
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -42,12 +42,12 @@ importers:
 
   site:
     dependencies:
-      '@fieldllm/core':
-        specifier: workspace:*
-        version: link:../packages/core
       astro:
         specifier: ^7.5.2
         version: 7.5.2(@types/node@26.6.12)(yaml@2.9.1)
+      fieldllm-core:
+        specifier: workspace:*
+        version: link:../packages/core
 
 packages:
 

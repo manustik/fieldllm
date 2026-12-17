@@ -1,7 +1,8 @@
 ---
 import Base from "../../layouts/Base.astro";
 import { loadReports } from "../../lib/reports";
-import { PROFILES, verdictForProfile, type Report } from "@fieldllm/core";
+import { withBase } from "../../lib/url";
+import { PROFILES, verdictForProfile, type Report } from "fieldllm-core";
 import {
   formatDate,
   formatMs,
@@ -32,7 +33,7 @@ const osLabel = [report.hardware.os, report.hardware.osVersion].filter(Boolean).
   title={`${report.model.id} on ${gpuLabel(report)}`}
   description={`Field report: ${report.model.id} on ${gpuLabel(report)} with ${report.runtime.name}.`}
 >
-  <p class="breadcrumb"><a href="/">← All reports</a></p>
+  <p class="breadcrumb"><a href={withBase("/")}>← All reports</a></p>
 
   <header class="report-header">
     <p class="eyebrow">

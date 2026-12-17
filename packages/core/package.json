@@ -1,5 +1,5 @@
 {
-  "name": "@fieldllm/core",
+  "name": "fieldllm-core",
   "version": "0.1.0",
   "description": "Shared schema, workload profiles and verdict rules for fieldllm.",
   "license": "MIT",
@@ -15,6 +15,25 @@
   "files": [
     "dist"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manustik/fieldllm.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/manustik/fieldllm#readme",
+  "bugs": {
+    "url": "https://github.com/manustik/fieldllm/issues"
+  },
+  "keywords": [
+    "llm",
+    "benchmark",
+    "local-llm",
+    "schema",
+    "zod"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "vitest run"

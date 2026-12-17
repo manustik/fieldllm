@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import { SITE } from "../lib/site";
+import { withBase } from "../lib/url";
 
 interface Props {
   title?: string;
@@ -9,9 +10,11 @@ interface Props {
 
 const { title, description = SITE.description } = Astro.props;
 const pageTitle = title ? `${title} · ${SITE.name}` : `${SITE.name} — ${SITE.tagline}`;
+const homeHref = withBase("/");
+const methodologyHref = withBase("methodology/");
 const currentPath = Astro.url.pathname;
-const reportsActive = currentPath === "/" || currentPath.startsWith("/reports");
-const methodologyActive = currentPath.startsWith("/methodology");
+const reportsActive = currentPath === homeHref || currentPath === "/" || currentPath.includes("/reports");
+const methodologyActive = currentPath.includes("/methodology");
 ---
 
 <!doctype html>
@@ -23,20 +26,20 @@ const methodologyActive = currentPath.startsWith("/methodology");
     <meta name="description" content={description} />
     <meta name="theme-color" content="#0c1016" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href={withBase("favicon.svg")} />
     <title>{pageTitle}</title>
   </head>
   <body>
     <header class="topbar">
       <div class="container topbar-inner">
-        <a class="brand" href="/">
+        <a class="brand" href={homeHref}>
           <span class="brand-mark" aria-hidden="true"></span>
           <span class="brand-name">{SITE.name}</span>
           <span class="brand-tag">{SITE.tagline}</span>
         </a>
         <nav class="nav" aria-label="Main">
-          <a href="/" class:list={["nav-link", { active: reportsActive }]}>Reports</a>
-          <a href="/methodology/" class:list={["nav-link", { active: methodologyActive }]}>Methodology</a>
+          <a href={homeHref} class:list={["nav-link", { active: reportsActive }]}>Reports</a>
+          <a href={methodologyHref} class:list={["nav-link", { active: methodologyActive }]}>Methodology</a>
           <a href={SITE.repoUrl} class="nav-link" rel="noopener">GitHub ↗</a>
         </nav>
       </div>

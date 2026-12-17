@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { reportSchema, semanticReportProblems } from "@fieldllm/core";
+import { reportSchema, semanticReportProblems } from "fieldllm-core";
 
 export interface ValidateOptions {
   fieldOnly?: boolean;

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { ProfileId, ProfileResult, RunResult } from "@fieldllm/core";
+import type { ProfileId, ProfileResult, RunResult } from "fieldllm-core";
 import { buildPrompt, estimatePromptTokens } from "./prompts.js";
 
 export interface RunOptions {

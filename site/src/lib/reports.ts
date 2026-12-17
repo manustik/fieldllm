@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { reportSchema, type Report } from "@fieldllm/core";
+import { reportSchema, type Report } from "fieldllm-core";
 
 /**
  * Resolves a dataset directory both when running from source (Astro dev, where

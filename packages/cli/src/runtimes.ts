@@ -1,4 +1,4 @@
-import { RUNTIME_NAMES, type RuntimeName } from "@fieldllm/core";
+import { RUNTIME_NAMES, type RuntimeName } from "fieldllm-core";
 
 export interface RuntimeCandidate {
   name: RuntimeName;

@@ -2,6 +2,8 @@
 
 **Field reports for local LLMs.** Crowdsourced, workload-based benchmarks that answer: _will this model actually run well on my machine?_
 
+[Live site](https://manustik.github.io/fieldllm/) · [Repository](https://github.com/manustik/fieldllm) · [Methodology](https://manustik.github.io/fieldllm/methodology/)
+
 > Status: early MVP. The CLI, schema, dataset pipeline and static site work; the first real field reports are being collected.
 
 ## Why not another leaderboard?

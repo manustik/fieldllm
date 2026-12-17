@@ -45,7 +45,7 @@ Requirements: Node.js 20+, pnpm 10+.
 
 ```bash
 pnpm install
-pnpm build      # builds @fieldllm/core, fieldllm CLI and the Astro site
+pnpm build      # builds fieldllm-core, fieldllm CLI and the Astro site
 pnpm test       # vitest suites for core and CLI
 pnpm check      # build + tests + validate data/reports and data/examples
 ```
@@ -65,7 +65,7 @@ pnpm schema                                    # regenerate schema/report.schema
 
 - `packages/core` — Zod report schema, workload profile definitions, verdict rules, semantic validation, JSON Schema output. Shared by the CLI and the site.
 - `packages/cli` — the `fieldllm` binary: argv parsing, hardware detection (`hardware.ts`), runtime probing (`runtimes.ts`), prompt builder (`prompts.ts`), measurement (`bench.ts`), report building (`report.ts`) and validation (`validate.ts`).
-- `site/` — Astro static site. Reads `data/reports/*.json` at build time, validates each file with `@fieldllm/core`, renders the filterable table, report detail pages and methodology page.
+- `site/` — Astro static site. Reads `data/reports/*.json` at build time, validates each file with `fieldllm-core`, renders the filterable table, report detail pages and methodology page.
 - `data/reports/` — field reports; `data/examples/` — synthetic examples.
 
 ### Design rules
@@ -75,7 +75,7 @@ pnpm schema                                    # regenerate schema/report.schema
 - **No fabricated data.** Examples must live in `data/examples/` and carry `source: "example"`. Do not add synthetic reports to `data/reports/`.
 - **Privacy by default.** Do not add fields that could identify a person or machine (hostnames, usernames, IPs, prompts, outputs, keys). `reporter` stays optional.
 - **CLI stdout is data.** `fieldllm bench --out -` must keep stdout as pure JSON; progress and logs go to stderr.
-- **Zero heavy CLI dependencies.** The CLI only depends on `@fieldllm/core` and Node's standard library; keep it installable with a fast `npm install -g`.
+- **Zero heavy CLI dependencies.** The CLI only depends on `fieldllm-core` and Node's standard library; keep it installable with a fast `npm install -g`.
 
 ### Making changes
 

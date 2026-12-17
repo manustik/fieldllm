@@ -1,8 +1,9 @@
 ---
 import Base from "../layouts/Base.astro";
 import { SITE } from "../lib/site";
+import { withBase } from "../lib/url";
 import { loadReports } from "../lib/reports";
-import { verdictForProfile, type ProfileResult, type Report, type Verdict } from "@fieldllm/core";
+import { verdictForProfile, type ProfileResult, type Report, type Verdict } from "fieldllm-core";
 import {
   formatDate,
   formatMs,
@@ -72,7 +73,7 @@ const verdictFilters = [
       </p>
       <div class="hero-actions">
         <a class="button primary" href={SITE.repoUrl} rel="noopener">View on GitHub</a>
-        <a class="button" href="/methodology/">How it works</a>
+        <a class="button" href={withBase("methodology/")}>How it works</a>
       </div>
     </div>
     <div class="command-card">
@@ -239,7 +240,7 @@ fieldllm bench</code></pre>
                       )}
                     </td>
                     <td class="cell-link">
-                      <a href={`/reports/${report.id}/`} aria-label={`Open report ${report.id}`}>
+                      <a href={withBase(`reports/${report.id}/`)} aria-label={`Open report ${report.id}`}>
                         Details →
                       </a>
                     </td>

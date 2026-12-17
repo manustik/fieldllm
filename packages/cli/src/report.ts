@@ -6,7 +6,7 @@ import {
   type ProfileResult,
   type Report,
   type RuntimeInfo,
-} from "@fieldllm/core";
+} from "fieldllm-core";
 
 export function slugify(value: string, maxLength = 32): string {
   const slug = value

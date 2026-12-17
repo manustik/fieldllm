@@ -3,7 +3,7 @@ export const SITE = {
   tagline: "Field reports for local LLMs",
   description:
     "Crowdsourced, workload-based benchmarks that answer: will this model actually run well on my machine?",
-  repoUrl: "https://github.com/fieldllm/fieldllm",
+  repoUrl: "https://github.com/manustik/fieldllm",
   codeLicense: "MIT",
   dataLicense: "CC BY 4.0",
 };
