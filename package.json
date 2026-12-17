@@ -1,0 +1,21 @@
+{
+  "name": "fieldllm-workspace",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Monorepo for fieldllm: CLI, schema and static site.",
+  "license": "MIT",
+  "packageManager": "pnpm@10.30.1",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm --filter @fieldllm/core --filter fieldllm test",
+    "validate:data": "node packages/cli/dist/index.js validate data/reports --field-only",
+    "validate:examples": "node packages/cli/dist/index.js validate data/examples",
+    "schema": "node packages/cli/dist/index.js schema --out schema/report.schema.json",
+    "check": "pnpm build && pnpm test && pnpm validate:data && pnpm validate:examples",
+    "dev:site": "pnpm --filter @fieldllm/site dev",
+    "build:site": "pnpm --filter @fieldllm/site build"
+  }
+}

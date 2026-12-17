@@ -1,0 +1,212 @@
+---
+import Base from "../layouts/Base.astro";
+import { SITE } from "../lib/site";
+import { PROFILES, PROFILE_IDS, THRESHOLDS } from "@fieldllm/core";
+
+const verdictRows = [
+  {
+    profile: "Short chat",
+    metric: "Decode (tok/s)",
+    smooth: `≥ ${THRESHOLDS.shortChat.decode.smooth}`,
+    usable: `≥ ${THRESHOLDS.shortChat.decode.usable}`,
+    sluggish: `≥ ${THRESHOLDS.shortChat.decode.sluggish}`,
+    bad: `< ${THRESHOLDS.shortChat.decode.sluggish}`,
+  },
+  {
+    profile: "Long context (8k)",
+    metric: "Prefill (tok/s)",
+    smooth: `≥ ${THRESHOLDS.longContext.prefill.smooth}`,
+    usable: `≥ ${THRESHOLDS.longContext.prefill.usable}`,
+    sluggish: `≥ ${THRESHOLDS.longContext.prefill.sluggish}`,
+    bad: `< ${THRESHOLDS.longContext.prefill.sluggish}`,
+  },
+  {
+    profile: "Long context (8k)",
+    metric: "Decode (tok/s)",
+    smooth: `≥ ${THRESHOLDS.longContext.decode.smooth}`,
+    usable: `≥ ${THRESHOLDS.longContext.decode.usable}`,
+    sluggish: `≥ ${THRESHOLDS.longContext.decode.sluggish}`,
+    bad: `< ${THRESHOLDS.longContext.decode.sluggish}`,
+  },
+];
+---
+
+<Base
+  title="Methodology"
+  description="How fieldllm measures local LLM workloads, how verdicts are derived, what is collected and what the limitations are."
+>
+  <article class="prose">
+    <p class="eyebrow">Methodology</p>
+    <h1>How fieldllm measures</h1>
+    <p class="lead">
+      fieldllm is not a model-quality leaderboard, and it is not a single composite score. It is a
+      public dataset of reproducible measurements that answer a narrower, practical question:
+      <em>does this model run well on this machine for this kind of workload?</em>
+    </p>
+
+    <div class="callout">
+      <p>
+        A report is a set of raw measurements plus enough context to interpret them: hardware,
+        runtime and version, model and quantization, settings and per-run numbers. Verdicts are
+        derived from the measurements at display time, so thresholds can evolve without rewriting
+        history.
+      </p>
+    </div>
+
+    <h2>Workload profiles</h2>
+    <p>
+      Each report runs one or more profiles. The prompt is deterministic synthetic filler prose plus
+      an instruction at the end that asks for a long numbered list; the model has to attend to the
+      full context to comply. Repeats use the identical prompt on purpose.
+    </p>
+    <ul>
+      {
+        PROFILE_IDS.map((id) => (
+          <li>
+            <strong>{PROFILES[id].label}</strong> (<code>{PROFILES[id].id}</code>) —{" "}
+            {PROFILES[id].description} Target ~{PROFILES[id].targetPromptTokens} prompt tokens, up to{" "}
+            {PROFILES[id].maxOutputTokens} output tokens, default {PROFILES[id].defaultRepeats} run(s).
+          </li>
+        ))
+      }
+    </ul>
+
+    <h2>Metrics</h2>
+    <ul>
+      <li>
+        <strong>TTFT (time to first token)</strong> — wall-clock time from sending the request to the
+        first non-empty content or reasoning delta in the streamed response.
+      </li>
+      <li>
+        <strong>Total</strong> — wall-clock time until the stream ends, including TTFT.
+      </li>
+      <li>
+        <strong>Prefill (tok/s)</strong> — prompt tokens divided by TTFT. This is an{" "}
+        <em>effective</em> prefill rate: it includes queueing, tokenization and network overhead, not
+        just raw compute.
+      </li>
+      <li>
+        <strong>Decode (tok/s)</strong> — (output tokens − 1) ÷ (total − TTFT). It measures how fast
+        tokens appear after the first one.
+      </li>
+      <li>
+        <strong>Token counts</strong> — taken from the API's <code>usage</code> object when the runtime
+        reports it (<code>usageSource: "api"</code>). When a runtime omits usage, the CLI falls back to
+        estimates and flags the run as <code>usageSource: "estimated"</code>.
+      </li>
+      <li>
+        <strong>Summaries</strong> — medians across the successful runs of a profile. Failed runs are
+        kept in the report but excluded from medians.
+      </li>
+    </ul>
+
+    <h2>Verdicts</h2>
+    <p>
+      Verdicts are intentionally coarse and rule-based. For <strong>short chat</strong>, only decode
+      speed determines the verdict. For <strong>long context</strong>, the verdict is the worse of
+      the prefill verdict and the decode verdict: fast prefill cannot rescue an unusable decode
+      speed, and slow prefill makes an 8k-token prompt impractical even if decode is quick.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Profile</th>
+            <th>Metric</th>
+            <th>Smooth</th>
+            <th>Usable</th>
+            <th>Sluggish</th>
+            <th>Not recommended</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            verdictRows.map((row) => (
+              <tr>
+                <td>{row.profile}</td>
+                <td>{row.metric}</td>
+                <td>{row.smooth}</td>
+                <td>{row.usable}</td>
+                <td>{row.sluggish}</td>
+                <td>{row.bad}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">
+      When a required metric is missing (for example, decode speed from a non-streaming proxy), the
+      verdict falls back to the metrics that were measured, or shows no verdict at all.
+    </p>
+
+    <h2>Reproducing a report</h2>
+    <pre><code>npm install -g fieldllm
+fieldllm detect
+fieldllm bench --model llama3.2:3b --reporter your-handle</code></pre>
+    <p>
+      The CLI probes local runtimes on their default OpenAI-compatible endpoints (Ollama on
+      <code>127.0.0.1:11434</code>, LM Studio on <code>:1234</code>, llama.cpp server on{" "}
+      <code>:8080</code>, vLLM on <code>:8000</code>). Use <code>--base-url</code> for anything else
+      OpenAI-compatible. A model is warmed up with an untimed request before measurements begin,
+      unless <code>--skip-warmup</code> is passed.
+    </p>
+
+    <h2>What is collected (and what is not)</h2>
+    <p>
+      A report contains: OS name and version, CPU architecture and model, logical core count, RAM,
+      GPU names with optional VRAM/driver/backend, runtime name and version, model id and metadata,
+      profile settings, raw per-run metrics, an optional reporter handle and optional notes. No
+      hostname, username, IP address, prompts, model outputs, API keys or files are collected. Reports
+      are public JSON files in the repository.
+    </p>
+
+    <h2>Known limitations</h2>
+    <ul>
+      <li>
+        <strong>Synthetic prompts.</strong> The profiles use deterministic filler text rather than
+        real chat, RAG or repository tasks, so they are comparable across machines but not a proxy for
+        answer quality or agentic tool use.
+      </li>
+      <li>
+        <strong>Approximate prompt sizes.</strong> Target prompt token counts are approximate and
+        depend on the model's tokenizer; the actual prompt tokens reported by the runtime are what
+        get recorded.
+      </li>
+      <li>
+        <strong>Single-machine variance.</strong> Thermals, background load, power limits, drivers and
+        runtime defaults can move numbers. Short profiles default to 3 runs and report medians; long
+        context defaults to 1 run and is more sensitive to noise.
+      </li>
+      <li>
+        <strong>Runtime settings differ.</strong> Reports capture runtime name/version and CLI profile
+        settings, but not every server-side option (context size, flash attention, offload flags).
+        Use <code>notes</code> to record important flags, and treat comparisons across runtimes as
+        indicative unless settings match.
+      </li>
+      <li>
+        <strong>Context window caps.</strong> Ollama and some servers default to a context window
+        smaller than 8k tokens, which can truncate the <code>long-context</code> prompt. Raise it
+        first (for example <code>OLLAMA_CONTEXT_LENGTH=8192</code>) and record it in{" "}
+        <code>notes</code>.
+      </li>
+      <li>
+        <strong>Estimated usage.</strong> Runs marked <code>estimated</code> use heuristic token
+        counts and should be read with more caution than <code>api</code> runs.
+      </li>
+      <li>
+        <strong>Example data.</strong> Files in <code>data/examples/</code> are synthetic, marked{" "}
+        <code>source: "example"</code>, and are never included in the site's dataset.
+      </li>
+    </ul>
+
+    <h2>Contributing and license</h2>
+    <p>
+      Run <code>fieldllm bench</code>, copy the generated JSON to{" "}
+      <code>data/reports/&lt;id&gt;.json</code>, run <code>pnpm validate:data</code> and open a pull
+      request. Do not hand-edit measurements. Code is MIT-licensed; the dataset in <code>data/</code>{" "}
+      is published under {SITE.dataLicense}. The source lives at{" "}
+      <a href={SITE.repoUrl} rel="noopener">GitHub</a>.
+    </p>
+  </article>
+</Base>

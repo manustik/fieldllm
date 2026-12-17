@@ -1,0 +1,37 @@
+{
+  "name": "fieldllm",
+  "version": "0.1.0",
+  "description": "Run a one-command workload benchmark against your local LLM and share a reproducible field report.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "fieldllm": "dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "llm",
+    "benchmark",
+    "local-llm",
+    "ollama",
+    "llama.cpp",
+    "lm-studio"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fieldllm/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

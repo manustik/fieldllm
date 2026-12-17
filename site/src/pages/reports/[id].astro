@@ -1,0 +1,213 @@
+---
+import Base from "../../layouts/Base.astro";
+import { loadReports } from "../../lib/reports";
+import { PROFILES, verdictForProfile, type Report } from "@fieldllm/core";
+import {
+  formatDate,
+  formatMs,
+  formatNumber,
+  formatPrefill,
+  formatTokPerSec,
+  gpuLabel,
+} from "../../lib/format";
+
+export function getStaticPaths() {
+  return loadReports().map((report) => ({
+    params: { id: report.id },
+    props: { report },
+  }));
+}
+
+const { report } = Astro.props as { report: Report };
+const verdicts = report.profiles.map((profileResult) => ({
+  profileResult,
+  profile: PROFILES[profileResult.profile],
+  verdict: verdictForProfile(profileResult),
+}));
+const date = formatDate(report.createdAt);
+const osLabel = [report.hardware.os, report.hardware.osVersion].filter(Boolean).join(" ");
+---
+
+<Base
+  title={`${report.model.id} on ${gpuLabel(report)}`}
+  description={`Field report: ${report.model.id} on ${gpuLabel(report)} with ${report.runtime.name}.`}
+>
+  <p class="breadcrumb"><a href="/">← All reports</a></p>
+
+  <header class="report-header">
+    <p class="eyebrow">
+      {report.source === "example" ? "Example report · synthetic data" : "Field report"} · {date}
+    </p>
+    <h1><code>{report.model.id}</code> on {gpuLabel(report)}</h1>
+    <p class="lead">
+      Measured with {report.runtime.name}{report.runtime.version ? ` ${report.runtime.version}` : ""}
+      {report.reporter ? ` · reported by ${report.reporter}` : ""}.
+    </p>
+  </header>
+
+  <section class="verdict-grid" aria-label="Verdicts">
+    {
+      verdicts.map(({ profileResult, profile, verdict }) => (
+        <article class={`verdict-card ${verdict?.level ?? "unknown"}`}>
+          <div class="verdict-head">
+            <span class="verdict-profile">{profile.label}</span>
+            <span class={`badge ${verdict?.level ?? "unknown"}`}>
+              {verdict?.label ?? "No verdict"}
+            </span>
+          </div>
+          <p class="verdict-desc">{profile.description}</p>
+          {verdict && (
+            <ul class="verdict-reasons">
+              {verdict.reasons.map((reason) => (
+                <li>{reason}</li>
+              ))}
+            </ul>
+          )}
+          <dl class="metric-grid">
+            <div>
+              <dt>TTFT (median)</dt>
+              <dd>{formatMs(profileResult.summary.ttftMsMedian)}</dd>
+            </div>
+            <div>
+              <dt>Total (median)</dt>
+              <dd>{formatMs(profileResult.summary.totalMsMedian)}</dd>
+            </div>
+            <div>
+              <dt>Prefill</dt>
+              <dd>{formatPrefill(profileResult.summary.prefillTokPerSecMedian)}</dd>
+            </div>
+            <div>
+              <dt>Decode</dt>
+              <dd>{formatTokPerSec(profileResult.summary.decodeTokPerSecMedian)}</dd>
+            </div>
+            <div>
+              <dt>Prompt tokens</dt>
+              <dd>{formatNumber(profileResult.summary.promptTokensMedian)}</dd>
+            </div>
+            <div>
+              <dt>Output tokens</dt>
+              <dd>{formatNumber(profileResult.summary.outputTokensMedian)}</dd>
+            </div>
+          </dl>
+        </article>
+      ))
+    }
+  </section>
+
+  <section class="panel">
+    <h2>Raw runs</h2>
+    {
+      report.profiles.map((profileResult) => (
+        <div class="runs-block">
+          <h3>
+            {PROFILES[profileResult.profile].label}{" "}
+            <span class="muted">
+              · ~{profileResult.settings.targetPromptTokens} prompt tokens, max{" "}
+              {profileResult.settings.maxOutputTokens} output, {profileResult.settings.repeats}{" "}
+              run(s), temperature {profileResult.settings.temperature}
+            </span>
+          </h3>
+          <div class="table-wrap">
+            <table class="runs-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Result</th>
+                  <th>TTFT</th>
+                  <th>Total</th>
+                  <th>Prompt tok</th>
+                  <th>Output tok</th>
+                  <th>Prefill</th>
+                  <th>Decode</th>
+                  <th>Usage</th>
+                </tr>
+              </thead>
+              <tbody>
+                {profileResult.runs.map((run, index) => (
+                  <tr>
+                    <td>{index + 1}</td>
+                    <td>
+                      {run.ok ? (
+                        <span class="badge smooth">ok</span>
+                      ) : (
+                        <span class="badge not-recommended" title={run.error ?? ""}>
+                          failed
+                        </span>
+                      )}
+                      {!run.ok && run.error ? <div class="cell-sub">{run.error}</div> : null}
+                    </td>
+                    <td>{formatMs(run.ttftMs)}</td>
+                    <td>{formatMs(run.totalMs)}</td>
+                    <td>{run.promptTokens == null ? "—" : formatNumber(run.promptTokens)}</td>
+                    <td>{run.outputTokens == null ? "—" : formatNumber(run.outputTokens)}</td>
+                    <td>{formatPrefill(run.prefillTokPerSec)}</td>
+                    <td>{run.decodeTokPerSec == null ? "—" : formatTokPerSec(run.decodeTokPerSec)}</td>
+                    <td>{run.usageSource}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))
+    }
+  </section>
+
+  <section class="detail-grid">
+    <div class="panel">
+      <h2>Hardware</h2>
+      <dl class="kv">
+        <dt>OS</dt>
+        <dd>{osLabel} ({report.hardware.arch})</dd>
+        <dt>CPU</dt>
+        <dd>{report.hardware.cpu.model} · {report.hardware.cpu.logicalCores} logical cores</dd>
+        <dt>RAM</dt>
+        <dd>{report.hardware.ramGb} GB</dd>
+        <dt>GPU</dt>
+        <dd>
+          {
+            report.hardware.gpus.length === 0
+              ? "None detected (CPU only)"
+              : report.hardware.gpus
+                  .map(
+                    (gpu) =>
+                      `${gpu.name}${gpu.vramGb != null ? ` · ${gpu.vramGb} GB VRAM` : ""}${gpu.backend ? ` · ${gpu.backend}` : ""}${gpu.driver ? ` · driver ${gpu.driver}` : ""}`,
+                  )
+                  .join(", ")
+          }
+        </dd>
+      </dl>
+    </div>
+    <div class="panel">
+      <h2>Model &amp; runtime</h2>
+      <dl class="kv">
+        <dt>Model id</dt>
+        <dd><code>{report.model.id}</code></dd>
+        <dt>Family</dt>
+        <dd>{report.model.family ?? "—"}</dd>
+        <dt>Parameters</dt>
+        <dd>{report.model.parametersB != null ? `${report.model.parametersB}B` : "—"}</dd>
+        <dt>Quantization</dt>
+        <dd>{report.model.quantization ?? "—"}</dd>
+        <dt>Model size</dt>
+        <dd>{report.model.sizeGb != null ? `${report.model.sizeGb} GB` : "—"}</dd>
+        <dt>Runtime</dt>
+        <dd>{report.runtime.name}{report.runtime.version ? ` ${report.runtime.version}` : ""}</dd>
+      </dl>
+    </div>
+  </section>
+
+  {report.notes && (
+    <section class="panel">
+      <h2>Notes</h2>
+      <p>{report.notes}</p>
+    </section>
+  )}
+
+  <section class="panel">
+    <details>
+      <summary>Raw report JSON</summary>
+      <pre><code>{JSON.stringify(report, null, 2)}</code></pre>
+    </details>
+  </section>
+</Base>

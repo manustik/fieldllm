@@ -1,0 +1,317 @@
+---
+import Base from "../layouts/Base.astro";
+import { SITE } from "../lib/site";
+import { loadReports } from "../lib/reports";
+import { verdictForProfile, type ProfileResult, type Report, type Verdict } from "@fieldllm/core";
+import {
+  formatDate,
+  formatMs,
+  formatPrefill,
+  formatTokPerSec,
+  gpuLabel,
+} from "../lib/format";
+
+const reports = loadReports();
+
+interface Row {
+  report: Report;
+  device: string;
+  search: string;
+  short: ProfileResult | undefined;
+  long: ProfileResult | undefined;
+  shortVerdict: Verdict | null;
+  longVerdict: Verdict | null;
+}
+
+const rows: Row[] = reports.map((report) => {
+  const short = report.profiles.find((profileResult) => profileResult.profile === "short-chat");
+  const long = report.profiles.find((profileResult) => profileResult.profile === "long-context");
+  const device = gpuLabel(report);
+  const search = [
+    device,
+    report.hardware.cpu.model,
+    report.model.id,
+    report.model.family ?? "",
+    report.model.quantization ?? "",
+    report.runtime.name,
+    report.reporter ?? "",
+  ]
+    .join(" ")
+    .toLowerCase();
+  return {
+    report,
+    device,
+    search,
+    short,
+    long,
+    shortVerdict: short ? verdictForProfile(short) : null,
+    longVerdict: long ? verdictForProfile(long) : null,
+  };
+});
+
+const runtimeOptions = [...new Set(reports.map((report) => report.runtime.name))].sort();
+const deviceCount = new Set(reports.map((report) => gpuLabel(report))).size;
+const modelCount = new Set(reports.map((report) => report.model.id)).size;
+
+const verdictFilters = [
+  { value: "smooth", label: "Smooth" },
+  { value: "usable", label: "Usable" },
+  { value: "sluggish", label: "Sluggish" },
+  { value: "not-recommended", label: "Not recommended" },
+];
+---
+
+<Base>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Open data · community-run · no accounts</p>
+      <h1>Will this LLM run <em>well</em> on your hardware?</h1>
+      <p class="lead">
+        {SITE.description} fieldllm answers with measured field reports from real machines: short
+        chat, long context, prefill and decode — no single composite score hiding the trade-offs.
+      </p>
+      <div class="hero-actions">
+        <a class="button primary" href={SITE.repoUrl} rel="noopener">View on GitHub</a>
+        <a class="button" href="/methodology/">How it works</a>
+      </div>
+    </div>
+    <div class="command-card">
+      <div class="command-title">Run your own field test</div>
+      <pre><code>npm install -g fieldllm
+fieldllm detect
+fieldllm bench</code></pre>
+      <p class="command-note">
+        Works with Ollama, LM Studio, llama.cpp server and any OpenAI-compatible endpoint. About a
+        minute on a GPU; longer on CPU.
+      </p>
+    </div>
+  </section>
+
+  {
+    reports.length > 0 && (
+      <section class="stats" aria-label="Dataset summary">
+        <div class="stat">
+          <span class="stat-value">{reports.length}</span>
+          <span class="stat-label">field reports</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value">{deviceCount}</span>
+          <span class="stat-label">devices</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value">{modelCount}</span>
+          <span class="stat-label">models</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value">{runtimeOptions.length}</span>
+          <span class="stat-label">runtimes</span>
+        </div>
+      </section>
+    )
+  }
+
+  <section id="reports">
+    <div class="section-head">
+      <h2>Field reports</h2>
+      {
+        rows.length > 0 ? (
+          <p class="section-sub">
+            Measured on real machines by contributors. Every row links to the full report and raw
+            runs.
+          </p>
+        ) : (
+          <p class="section-sub">
+            No field reports yet. Run <code>fieldllm bench</code> and open a pull request with the
+            generated JSON to be the first.
+          </p>
+        )
+      }
+    </div>
+
+    {
+      rows.length > 0 && (
+        <>
+          <div class="filters">
+            <input
+              id="filter-search"
+              type="search"
+              placeholder="Search GPU, CPU, model, runtime…"
+              aria-label="Search reports"
+            />
+            <select id="filter-runtime" aria-label="Filter by runtime">
+              <option value="">All runtimes</option>
+              {runtimeOptions.map((runtime) => (
+                <option value={runtime}>{runtime}</option>
+              ))}
+            </select>
+            <select id="filter-short" aria-label="Filter by short-chat verdict">
+              <option value="">Short chat · any verdict</option>
+              {verdictFilters.map((filter) => (
+                <option value={filter.value}>{filter.label}</option>
+              ))}
+            </select>
+            <select id="filter-long" aria-label="Filter by long-context verdict">
+              <option value="">Long context · any verdict</option>
+              {verdictFilters.map((filter) => (
+                <option value={filter.value}>{filter.label}</option>
+              ))}
+            </select>
+            <span id="filter-count" class="filter-count" aria-live="polite">
+              {rows.length} of {rows.length}
+            </span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="reports-table">
+              <thead>
+                <tr>
+                  <th>Device</th>
+                  <th>Model</th>
+                  <th>Runtime</th>
+                  <th>Short chat</th>
+                  <th>Long context (8k)</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(({ report, device, search, short, long, shortVerdict, longVerdict }) => (
+                  <tr
+                    data-report
+                    data-search={search}
+                    data-runtime={report.runtime.name}
+                    data-short={shortVerdict?.level ?? ""}
+                    data-long={longVerdict?.level ?? ""}
+                  >
+                    <td>
+                      <div class="cell-strong">{device}</div>
+                      <div class="cell-sub">
+                        {report.hardware.ramGb} GB RAM · {report.hardware.cpu.logicalCores} threads
+                        {report.hardware.gpus[0]?.vramGb != null
+                          ? ` · ${report.hardware.gpus[0].vramGb} GB VRAM`
+                          : ""}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="cell-strong">
+                        <code>{report.model.id}</code>
+                      </div>
+                      <div class="cell-sub">
+                        {[
+                          report.model.parametersB != null ? `${report.model.parametersB}B` : null,
+                          report.model.quantization,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ") || "—"}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="cell-strong">{report.runtime.name}</div>
+                      <div class="cell-sub">
+                        {report.runtime.version ? `v${report.runtime.version} · ` : ""}
+                        {formatDate(report.createdAt)}
+                      </div>
+                    </td>
+                    <td>
+                      {short && shortVerdict ? (
+                        <>
+                          <span class={`badge ${shortVerdict.level}`}>{shortVerdict.label}</span>
+                          <div class="cell-sub">
+                            {formatTokPerSec(short.summary.decodeTokPerSecMedian)} · TTFT{" "}
+                            {formatMs(short.summary.ttftMsMedian)}
+                          </div>
+                        </>
+                      ) : (
+                        <span class="muted">—</span>
+                      )}
+                    </td>
+                    <td>
+                      {long && longVerdict ? (
+                        <>
+                          <span class={`badge ${longVerdict.level}`}>{longVerdict.label}</span>
+                          <div class="cell-sub">
+                            prefill {formatPrefill(long.summary.prefillTokPerSecMedian)} · TTFT{" "}
+                            {formatMs(long.summary.ttftMsMedian)} · decode{" "}
+                            {formatTokPerSec(long.summary.decodeTokPerSecMedian)}
+                          </div>
+                        </>
+                      ) : (
+                        <span class="muted">—</span>
+                      )}
+                    </td>
+                    <td class="cell-link">
+                      <a href={`/reports/${report.id}/`} aria-label={`Open report ${report.id}`}>
+                        Details →
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )
+    }
+  </section>
+
+  <section class="feature-grid" aria-label="Why fieldllm">
+    <article class="feature">
+      <h3>Workloads, not a single score</h3>
+      <p>
+        Short chat lives and dies by decode speed. Long-context RAG and coding agents depend on
+        prefill and time to first token. Each profile gets its own verdict.
+      </p>
+    </article>
+    <article class="feature">
+      <h3>Measured, with provenance</h3>
+      <p>
+        Every report records the exact hardware, runtime and version, model and quantization,
+        settings and raw runs. No numbers invented by a spreadsheet.
+      </p>
+    </article>
+    <article class="feature">
+      <h3>Open data, easy to contribute</h3>
+      <p>
+        Reports are plain JSON files reviewed in Git, published under CC BY 4.0. One command, one
+        pull request, and your machine is in the dataset.
+      </p>
+    </article>
+  </section>
+</Base>
+
+<script is:inline>
+  (() => {
+    const rows = Array.from(document.querySelectorAll("tr[data-report]"));
+    if (rows.length === 0) return;
+
+    const search = document.getElementById("filter-search");
+    const runtime = document.getElementById("filter-runtime");
+    const shortFilter = document.getElementById("filter-short");
+    const longFilter = document.getElementById("filter-long");
+    const count = document.getElementById("filter-count");
+    if (!search || !runtime || !shortFilter || !longFilter || !count) return;
+
+    const apply = () => {
+      const query = search.value.trim().toLowerCase();
+      const runtimeValue = runtime.value;
+      const shortValue = shortFilter.value;
+      const longValue = longFilter.value;
+      let visible = 0;
+
+      for (const row of rows) {
+        const matchesSearch = query === "" || (row.dataset.search || "").includes(query);
+        const matchesRuntime = runtimeValue === "" || row.dataset.runtime === runtimeValue;
+        const matchesShort = shortValue === "" || row.dataset.short === shortValue;
+        const matchesLong = longValue === "" || row.dataset.long === longValue;
+        const show = matchesSearch && matchesRuntime && matchesShort && matchesLong;
+        row.hidden = !show;
+        if (show) visible += 1;
+      }
+      count.textContent = `${visible} of ${rows.length}`;
+    };
+
+    search.addEventListener("input", apply);
+    runtime.addEventListener("change", apply);
+    shortFilter.addEventListener("change", apply);
+    longFilter.addEventListener("change", apply);
+  })();
+</script>
