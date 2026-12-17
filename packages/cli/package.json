@@ -1,6 +1,6 @@
 {
   "name": "fieldllm",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Run a one-command workload benchmark against your local LLM and share a reproducible field report.",
   "license": "MIT",
   "type": "module",
