@@ -192,7 +192,8 @@ fieldllm bench --model llama3.2:3b --reporter your-handle</code></pre>
         <strong>Context window caps.</strong> Ollama and some servers default to a context window
         smaller than 8k tokens, which can truncate the <code>long-context</code> prompt. Raise it
         first (for example <code>OLLAMA_CONTEXT_LENGTH=8192</code>) and record it in{" "}
-        <code>notes</code>.
+        <code>notes</code>. The CLI prints a warning when the reported prompt tokens fall far below
+        the profile target, which usually means the runtime truncated the prompt.
       </li>
       <li>
         <strong>Estimated usage.</strong> Runs marked <code>estimated</code> use heuristic token

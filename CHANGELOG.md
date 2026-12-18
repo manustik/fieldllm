@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Package versions: `fieldllm` (CLI) and `fieldllm-core` (shared schema/verdicts).
 
+## [Unreleased]
+
+### Added
+
+- `fieldllm bench` now prints a clear warning when the runtime reports prompt tokens far below the profile target (for example after Ollama truncates the 8k prompt to a smaller default context window), suggesting how to raise the context window or lower `--context-tokens`. Covered by unit tests and documented in both READMEs, the CLI README and the methodology page.
+
 ## [0.2.0] - 2026-12-17
 
 Published as `fieldllm@0.2.0` (uses `fieldllm-core@0.1.0`).

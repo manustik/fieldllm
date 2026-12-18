@@ -1,7 +1,13 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
-import { benchProfile, runOnce } from "../src/bench.js";
+import type { ProfileResult } from "fieldllm-core";
+import {
+  PROMPT_TRUNCATION_WARNING_RATIO,
+  benchProfile,
+  promptTruncationWarning,
+  runOnce,
+} from "../src/bench.js";
 import { buildPrompt, estimatePromptTokens } from "../src/prompts.js";
 import { buildReport, makeReportId } from "../src/report.js";
 import { guessRuntimeName, inferModelMeta, normalizeBaseUrl } from "../src/runtimes.js";
@@ -208,6 +214,8 @@ describe("benchProfile + report", () => {
     expect(profileResult.summary.promptTokensMedian).toBe(9);
     expect(profileResult.summary.outputTokensMedian).toBe(4);
     expect(profileResult.summary.decodeTokPerSecMedian).toBeGreaterThan(0);
+    // The mock reports 9 prompt tokens for a 64-token target, so the truncation guard triggers.
+    expect(promptTruncationWarning(profileResult)).toContain("only 9 prompt tokens");
 
     const report = buildReport({
       createdAt: "2026-12-17T10:00:00.000Z",
@@ -228,6 +236,57 @@ describe("benchProfile + report", () => {
     expect(report.id).toContain("2026-12-17");
     expect(report.id).toContain("mock-1b");
     expect(report.profiles).toHaveLength(1);
+  });
+});
+
+describe("promptTruncationWarning", () => {
+  function resultWithPromptTokens(
+    actual: number,
+    target: number,
+  ): Pick<ProfileResult, "profile" | "settings" | "summary"> {
+    return {
+      profile: "long-context",
+      settings: {
+        targetPromptTokens: target,
+        maxOutputTokens: 64,
+        repeats: 1,
+        temperature: 0,
+      },
+      summary: {
+        promptTokensMedian: actual,
+        outputTokensMedian: 64,
+        ttftMsMedian: 1000,
+        totalMsMedian: 2000,
+        prefillTokPerSecMedian: 100,
+        decodeTokPerSecMedian: 10,
+      },
+    };
+  }
+
+  it("does not warn when reported prompt tokens are close to the target", () => {
+    expect(promptTruncationWarning(resultWithPromptTokens(6583, 8192))).toBeNull();
+    expect(promptTruncationWarning(resultWithPromptTokens(233, 256))).toBeNull();
+    // Exactly at the threshold is still accepted.
+    expect(promptTruncationWarning(resultWithPromptTokens(8192 * PROMPT_TRUNCATION_WARNING_RATIO, 8192))).toBeNull();
+  });
+
+  it("warns clearly when the runtime clearly truncated the prompt", () => {
+    const warning = promptTruncationWarning(resultWithPromptTokens(2050, 8192));
+    expect(warning).not.toBeNull();
+    expect(warning).toContain("only 2,050 prompt tokens");
+    expect(warning).toContain("~8,192 target");
+    expect(warning).toContain('"long-context"');
+    expect(warning).toContain("OLLAMA_CONTEXT_LENGTH=8192");
+    expect(warning).toContain("num_ctx 8192");
+    expect(warning).toContain("--context-tokens");
+  });
+
+  it("respects a custom --context-tokens target and ignores invalid numbers", () => {
+    expect(promptTruncationWarning(resultWithPromptTokens(1500, 2048))).toBeNull();
+    expect(promptTruncationWarning(resultWithPromptTokens(1200, 2048))).not.toBeNull();
+    expect(promptTruncationWarning(resultWithPromptTokens(4096, 8192))).not.toBeNull();
+    expect(promptTruncationWarning(resultWithPromptTokens(0, 8192))).toBeNull();
+    expect(promptTruncationWarning(resultWithPromptTokens(Number.NaN, 8192))).toBeNull();
   });
 });
 

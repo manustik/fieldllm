@@ -50,7 +50,7 @@ ollama pull llama3.2:1b
 fieldllm bench --profiles short-chat --repeats 1
 ```
 
-> For the `long-context` profile with Ollama, make sure the server context window is at least 8k tokens (for example start Ollama with `OLLAMA_CONTEXT_LENGTH=8192`) and record it in `--notes`; otherwise Ollama truncates the prompt and the report will show fewer prompt tokens than expected.
+> For the `long-context` profile with Ollama, make sure the server context window is at least 8k tokens (for example start Ollama with `OLLAMA_CONTEXT_LENGTH=8192`) and record it in `--notes`; otherwise Ollama truncates the prompt and the report will show fewer prompt tokens than expected. `fieldllm bench` prints a warning when reported prompt tokens fall far below the target.
 
 ## Share your report
 

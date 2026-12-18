@@ -14,7 +14,7 @@ import {
   type Report,
   type RuntimeInfo,
 } from "fieldllm-core";
-import { benchProfile, warmupModel } from "./bench.js";
+import { benchProfile, promptTruncationWarning, warmupModel } from "./bench.js";
 import { detectHardware } from "./hardware.js";
 import {
   bold,
@@ -382,6 +382,10 @@ async function cmdBench(flags: Record<string, string | boolean>): Promise<number
       onProgress: progress,
     });
     results.push(result);
+    const truncationWarning = promptTruncationWarning(result);
+    if (truncationWarning) {
+      console.error(yellow(`  warning: ${truncationWarning}`));
+    }
     console.error("");
   }
 

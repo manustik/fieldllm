@@ -308,6 +308,30 @@ export function summarizeRuns(runs: RunResult[]): ProfileResult["summary"] {
   };
 }
 
+/**
+ * If a runtime truncates the prompt to its context window, the API reports far
+ * fewer prompt tokens than requested. Modern tokenizers normally produce
+ * 75-100% of our 4-chars-per-token target for the filler prose, while a real
+ * truncation is typically far below 60% of the target (for example 2,050 vs
+ * ~8,192 on an Ollama server with a small default context).
+ */
+export const PROMPT_TRUNCATION_WARNING_RATIO = 0.6;
+
+export function promptTruncationWarning(
+  result: Pick<ProfileResult, "profile" | "settings" | "summary">,
+): string | null {
+  const target = result.settings.targetPromptTokens;
+  const actual = result.summary.promptTokensMedian;
+  if (!Number.isFinite(target) || target <= 0 || !Number.isFinite(actual) || actual <= 0) {
+    return null;
+  }
+  if (actual >= target * PROMPT_TRUNCATION_WARNING_RATIO) return null;
+
+  const actualText = Math.round(actual).toLocaleString("en-US");
+  const targetText = Math.round(target).toLocaleString("en-US");
+  return `the runtime processed only ${actualText} prompt tokens for the ~${targetText} target of "${result.profile}". The server likely truncated the prompt to its context window. Raise the context window (for Ollama: start it with OLLAMA_CONTEXT_LENGTH=8192 or create a model with num_ctx 8192) and re-run, or benchmark a smaller context with --context-tokens.`;
+}
+
 export async function benchProfile(options: BenchProfileOptions): Promise<ProfileResult> {
   // Every run gets a unique prompt: same size and shape, but a fresh nonce and
   // variant in the opening tokens so runtime prompt caches cannot be reused.
