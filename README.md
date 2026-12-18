@@ -53,7 +53,7 @@ fieldllm submit <id>.json
 
 `submit` validates the report, then opens a pull request adding it to `data/reports/` using the GitHub CLI (`gh auth login` once). Contributors get a fork and PR automatically; you don't need to clone the repository.
 
-> **Ollama and the `long-context` profile:** Ollama's default context window may be smaller than 8k tokens, which can truncate the prompt. Raise it before benchmarking (for example start Ollama with `OLLAMA_CONTEXT_LENGTH=8192`, or create a model with `num_ctx` 8192) and mention it in `--notes`.
+> **Ollama and the `long-context` profile:** Ollama's default context window may be smaller than 8k tokens, which can truncate the prompt. Raise it before benchmarking (for example start Ollama with `OLLAMA_CONTEXT_LENGTH=8192`, or create a model with `num_ctx` 8192) and mention it in `--notes`. `fieldllm bench` prints a warning when the runtime reports far fewer prompt tokens than the target, which usually means the prompt was truncated.
 
 On CPU only? Start with the short profile and a small model:
 

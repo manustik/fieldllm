@@ -43,7 +43,7 @@ fieldllm bench
 fieldllm submit <id>.json   # valida el informe y abre una PR usando GitHub CLI (gh)
 ```
 
-> **Ollama y el perfil `long-context`:** el contexto por defecto de Ollama puede ser menor que 8k tokens y truncar el prompt. Súbelo antes de medir (por ejemplo arrancando Ollama con `OLLAMA_CONTEXT_LENGTH=8192`) y anótalo en `--notes`.
+> **Ollama y el perfil `long-context`:** el contexto por defecto de Ollama puede ser menor que 8k tokens y truncar el prompt. Súbelo antes de medir (por ejemplo arrancando Ollama con `OLLAMA_CONTEXT_LENGTH=8192`) y anótalo en `--notes`. `fieldllm bench` avisa cuando el runtime informa de muchos menos tokens de prompt que el objetivo, lo que suele indicar que el prompt fue truncado.
 
 ¿Solo CPU? Empieza por el perfil corto y un modelo pequeño:
 
