@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "id": "2026-12-18-intel-uhd-graphics-730-qwen2-5-1-5b-ollama-a8af",
+  "createdAt": "2026-12-18T14:25:26.119Z",
+  "source": "field",
+  "reporter": null,
+  "hardware": {
+    "os": "windows",
+    "osVersion": "10.0.26300",
+    "arch": "x64",
+    "cpu": {
+      "model": "12th Gen Intel(R) Core(TM) i5-12400",
+      "logicalCores": 12
+    },
+    "ramGb": 7.7,
+    "gpus": [
+      {
+        "name": "Intel(R) UHD Graphics 730",
+        "vramGb": null,
+        "backend": "unknown"
+      }
+    ]
+  },
+  "runtime": {
+    "name": "ollama",
+    "version": "0.40.23"
+  },
+  "model": {
+    "id": "qwen2.5:1.5b",
+    "family": "qwen2",
+    "parametersB": 1.5,
+    "quantization": "Q4_K_M",
+    "sizeGb": 0.9
+  },
+  "profiles": [
+    {
+      "profile": "short-chat",
+      "settings": {
+        "targetPromptTokens": 256,
+        "maxOutputTokens": 128,
+        "repeats": 1,
+        "temperature": 0
+      },
+      "summary": {
+        "promptTokensMedian": 247,
+        "outputTokensMedian": 128,
+        "ttftMsMedian": 1234,
+        "totalMsMedian": 8375.5,
+        "prefillTokPerSecMedian": 200.2,
+        "decodeTokPerSecMedian": 17.8
+      },
+      "runs": [
+        {
+          "ok": true,
+          "ttftMs": 1234,
+          "totalMs": 8375.5,
+          "promptTokens": 247,
+          "outputTokens": 128,
+          "prefillTokPerSec": 200.2,
+          "decodeTokPerSec": 17.8,
+          "usageSource": "api"
+        }
+      ]
+    }
+  ],
+  "notes": null
+}
