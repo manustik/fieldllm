@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 ### Added
 
 - `fieldllm bench` now prints a clear warning when the runtime reports prompt tokens far below the profile target (for example after Ollama truncates the 8k prompt to a smaller default context window), suggesting how to raise the context window or lower `--context-tokens`. Covered by unit tests and documented in both READMEs, the CLI README and the methodology page.
+- Site: the home page can export the currently filtered view as CSV (RFC 4180 quoting plus spreadsheet-formula-injection protection) or JSON, and the full validated dataset is published as static `/reports.json` (with `exportedAt`/`generatedAt`, count and CC BY 4.0 notice). Export helpers live in `fieldllm-core/export` with unit tests; closes #9.
 
 ## [0.2.0] - 2026-12-17
 

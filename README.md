@@ -118,7 +118,7 @@ Prefer doing it by hand? Copy the report to `data/reports/<id>.json` (file name 
 
 A report contains: OS name/version, CPU architecture/model, logical cores, RAM, GPU name(s) with optional VRAM/driver/backend, runtime name and version, model id and metadata, profile settings, raw per-run metrics, an optional reporter handle and optional notes.
 
-It does **not** contain: hostname, username, IP address, prompts, model outputs, API keys or files. Reports are plain JSON files reviewed in Git and published under CC BY 4.0.
+It does **not** contain: hostname, username, IP address, prompts, model outputs, API keys or files. Reports are plain JSON files reviewed in Git and published under CC BY 4.0. The site also publishes the full validated dataset as static JSON at [`/reports.json`](https://manustik.github.io/fieldllm/reports.json) and can export the currently filtered table view as CSV or JSON.
 
 ## Contributing
 
@@ -166,7 +166,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for structure, design rules and the PR ch
 - [x] Repository governance + npm supply-chain guards, Dependabot and security policy
 - [ ] More workload profiles (multi-turn agent loop, RAG-style prompt with instructions buried mid-context)
 - [ ] Richer runtime metadata (LM Studio, llama.cpp server, MLX, vLLM) and multi-GPU reporting
-- [ ] Site: filtered JSON/CSV export and estimator pages when no measured report exists yet
+- [x] Site: filtered JSON/CSV export and full `/reports.json` dataset endpoint
+- [ ] Site: estimator pages when no measured report exists yet
 - [ ] Spanish docs/site translation and community-written runtime guides
 - [ ] Open data export (SQLite/Parquet) and release provenance via trusted publishing
 
