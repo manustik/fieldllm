@@ -79,11 +79,23 @@ const verdictFilters = [
         <a class="button" href={withBase("methodology/")}>How it works</a>
       </div>
     </div>
-    <div class="command-card">
-      <div class="command-title">Run your own field test</div>
-      <pre><code>npm install -g fieldllm
+    <div class="command-card" aria-label="Quick start commands">
+      <div class="terminal-bar">
+        <span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="terminal-title">quick start</span>
+        <button
+          type="button"
+          class="copy-button"
+          id="copy-quickstart"
+          aria-label="Copy quick start commands"
+        >
+          Copy
+        </button>
+      </div>
+      <pre><code id="quickstart-code">npm install -g fieldllm
 fieldllm detect
-fieldllm bench</code></pre>
+fieldllm bench
+fieldllm submit &lt;id&gt;.json</code></pre>
       <p class="command-note">
         Works with Ollama, LM Studio, llama.cpp server and any OpenAI-compatible endpoint. About a
         minute on a GPU; longer on CPU.
@@ -286,6 +298,9 @@ fieldllm bench</code></pre>
 
   <section class="feature-grid" aria-label="Why fieldllm">
     <article class="feature">
+      <span class="feature-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-7m6 7V4m6 16v-9m4 9H2"></path></svg>
+      </span>
       <h3>Workloads, not a single score</h3>
       <p>
         Short chat lives and dies by decode speed. Long-context RAG and coding agents depend on
@@ -293,6 +308,9 @@ fieldllm bench</code></pre>
       </p>
     </article>
     <article class="feature">
+      <span class="feature-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"></path><path d="M9 12l2.2 2.2L15.5 10"></path></svg>
+      </span>
       <h3>Measured, with provenance</h3>
       <p>
         Every report records the exact hardware, runtime and version, model and quantization,
@@ -300,6 +318,9 @@ fieldllm bench</code></pre>
       </p>
     </article>
     <article class="feature">
+      <span class="feature-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.2"></circle><circle cx="6" cy="18" r="2.2"></circle><circle cx="18" cy="8" r="2.2"></circle><path d="M6 8.2v7.6M8.2 6h3.6a3 3 0 013 3v0a3 3 0 01-3 3H10a3 3 0 00-3 3v0"></path></svg>
+      </span>
       <h3>Open data, easy to contribute</h3>
       <p>
         Reports are plain JSON files reviewed in Git, published under CC BY 4.0. Run
@@ -352,6 +373,37 @@ fieldllm bench</code></pre>
     runtime.addEventListener("change", apply);
     shortFilter.addEventListener("change", apply);
     longFilter.addEventListener("change", apply);
+  })();
+</script>
+
+<script is:inline>
+  (() => {
+    const button = document.getElementById("copy-quickstart");
+    const code = document.getElementById("quickstart-code");
+    if (!button || !code) return;
+
+    button.addEventListener("click", async () => {
+      const text = code.textContent || "";
+      try {
+        await navigator.clipboard.writeText(text);
+        button.textContent = "Copied";
+        button.classList.add("copied");
+        window.setTimeout(() => {
+          button.textContent = "Copy";
+          button.classList.remove("copied");
+        }, 1600);
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        button.textContent = "Selected — press Ctrl+C";
+        window.setTimeout(() => {
+          button.textContent = "Copy";
+        }, 2200);
+      }
+    });
   })();
 </script>
 
