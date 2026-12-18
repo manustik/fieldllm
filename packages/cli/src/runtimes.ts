@@ -95,54 +95,65 @@ export function guessRuntimeName(baseUrl: string): RuntimeName {
   }
 }
 
-export interface ResolveTargetOptions {
+export interface ResolveRuntimeOptions {
   runtime?: string;
   baseUrl?: string;
-  model?: string;
   timeoutMs?: number;
 }
 
-export type ResolvedTarget = DetectedRuntime & { model: string };
-
-export async function resolveTarget(options: ResolveTargetOptions): Promise<ResolvedTarget> {
+/** Finds a runtime endpoint without choosing a model (used by `sweep`, which benchmarks several models). */
+export async function resolveRuntime(options: ResolveRuntimeOptions): Promise<DetectedRuntime> {
   const timeoutMs = options.timeoutMs ?? 1500;
-  let target: DetectedRuntime | null = null;
 
   if (options.baseUrl) {
     const baseUrl = normalizeBaseUrl(options.baseUrl);
     const name = options.runtime ? parseRuntimeName(options.runtime) : guessRuntimeName(baseUrl);
-    target = await probeRuntime(name, baseUrl, timeoutMs);
+    const target = await probeRuntime(name, baseUrl, timeoutMs);
     if (!target) {
       throw new Error(
         `Could not reach an OpenAI-compatible server at ${baseUrl}. Check that the runtime is running and that the URL ends with /v1.`,
       );
     }
-  } else if (options.runtime) {
+    return target;
+  }
+
+  if (options.runtime) {
     const name = parseRuntimeName(options.runtime);
     const candidate = RUNTIME_CANDIDATES.find((entry) => entry.name === name);
     if (!candidate) {
       throw new Error(`Runtime "${name}" needs an explicit --base-url <url>.`);
     }
-    target = await probeRuntime(name, candidate.baseUrl, timeoutMs);
+    const target = await probeRuntime(name, candidate.baseUrl, timeoutMs);
     if (!target) {
       throw new Error(
         `No ${name} server answered at ${candidate.baseUrl}. Start it or pass --base-url <url>.`,
       );
     }
-  } else {
-    const detected = await detectRuntimes(timeoutMs);
-    if (detected.length === 0) {
-      throw new Error(
-        [
-          "No local LLM runtime found.",
-          "Start one of these and try again:",
-          ...RUNTIME_CANDIDATES.map((candidate) => `  - ${candidate.name}: ${candidate.baseUrl}`),
-          "Or pass --base-url <url> for any OpenAI-compatible server.",
-        ].join("\n"),
-      );
-    }
-    target = detected[0] as DetectedRuntime;
+    return target;
   }
+
+  const detected = await detectRuntimes(timeoutMs);
+  if (detected.length === 0) {
+    throw new Error(
+      [
+        "No local LLM runtime found.",
+        "Start one of these and try again:",
+        ...RUNTIME_CANDIDATES.map((candidate) => `  - ${candidate.name}: ${candidate.baseUrl}`),
+        "Or pass --base-url <url> for any OpenAI-compatible server.",
+      ].join("\n"),
+    );
+  }
+  return detected[0] as DetectedRuntime;
+}
+
+export interface ResolveTargetOptions extends ResolveRuntimeOptions {
+  model?: string;
+}
+
+export type ResolvedTarget = DetectedRuntime & { model: string };
+
+export async function resolveTarget(options: ResolveTargetOptions): Promise<ResolvedTarget> {
+  const target = await resolveRuntime(options);
 
   let model = options.model;
   if (!model) {

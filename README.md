@@ -81,11 +81,33 @@ Other commands:
 
 ```bash
 fieldllm submit <report.json> [--repo <owner/name>] [--dry-run]
+fieldllm compare <report.json|dir> [...] [--markdown|--json]
+fieldllm sweep --models llama3.2:1b,llama3.2:3b --out reports/
 fieldllm validate data/reports --field-only
 fieldllm profiles
 fieldllm schema --out schema.json
 fieldllm --help
 ```
+
+### Compare and sweep
+
+Compare local reports side by side — verdict per profile, TTFT, prefill, decode, hardware, model and runtime — without touching the network:
+
+```bash
+fieldllm compare reports/*.json
+fieldllm compare reports/ --markdown     # paste into an issue, PR or Discussion
+fieldllm compare a.json b.json --json
+```
+
+`compare` accepts report files and/or directories of reports. Self-hosted reports from different runtimes compare cleanly because each row keeps its runtime version.
+
+Benchmark several models on one runtime endpoint and write one report per model:
+
+```bash
+fieldllm sweep --models llama3.2:1b,llama3.2:3b --profiles short-chat --repeats 1 --out reports/
+```
+
+`sweep` warms up each model once (unless `--skip-warmup`), writes `<id>.json` per successful model into `--out <dir>` (default: current directory), prints a comparison table at the end, and keeps going if a model fails (exiting non-zero after processing the rest). It accepts the same runtime/profile options as `bench` (`--runtime`, `--base-url`, `--profiles`, `--repeats`, `--context-tokens`, `--reporter`, `--notes`, `--force`). Each sweep targets one runtime endpoint; use `fieldllm compare` to compare reports produced by different runtimes.
 
 ## Share a field report
 
@@ -163,6 +185,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for structure, design rules and the PR ch
 
 - [x] Two workload profiles with verdicts and cache-busted prompts
 - [x] `fieldllm submit` to open dataset PRs via `gh`
+- [x] `fieldllm compare` and `fieldllm sweep` for side-by-side comparisons and model matrices
 - [x] Repository governance + npm supply-chain guards, Dependabot and security policy
 - [ ] More workload profiles (multi-turn agent loop, RAG-style prompt with instructions buried mid-context)
 - [ ] Richer runtime metadata (LM Studio, llama.cpp server, MLX, vLLM) and multi-GPU reporting

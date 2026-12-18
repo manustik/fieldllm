@@ -69,6 +69,24 @@ fieldllm bench --profiles short-chat --repeats 1
 
 Comandos de `submit`: `fieldllm submit <report.json> [--repo <owner/name>] [--dry-run]`.
 
+## Comparar y barrer modelos
+
+Compara informes locales lado a lado (veredicto por perfil, TTFT, prefill, decode, hardware, modelo y runtime):
+
+```bash
+fieldllm compare reports/*.json
+fieldllm compare reports/ --markdown
+fieldllm compare a.json b.json --json
+```
+
+Evalúa varios modelos en un mismo runtime y genera un informe por modelo:
+
+```bash
+fieldllm sweep --models llama3.2:1b,llama3.2:3b --profiles short-chat --repeats 1 --out reports/
+```
+
+`sweep` calienta cada modelo una vez (salvo `--skip-warmup`), escribe `<id>.json` por modelo correcto en `--out <dir>` (por defecto el directorio actual), imprime una tabla comparativa al final y continúa si un modelo falla (sale con código 1 al terminar). Acepta las mismas opciones de runtime/perfil que `bench` (`--runtime`, `--base-url`, `--profiles`, `--repeats`, `--context-tokens`, `--reporter`, `--notes`, `--force`). Cada sweep apunta a un único endpoint; usa `fieldllm compare` para comparar informes de runtimes distintos.
+
 ## Compartir un informe de campo
 
 1. Ejecuta `fieldllm bench` en la máquina que quieras reportar.
