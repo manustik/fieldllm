@@ -4,6 +4,7 @@ import { SITE } from "../lib/site";
 import { withBase } from "../lib/url";
 import { loadReports } from "../lib/reports";
 import { verdictForProfile, type ProfileResult, type Report, type Verdict } from "fieldllm-core";
+import { buildExportRecord, type ExportRecord } from "fieldllm-core/export";
 import {
   formatDate,
   formatMs,
@@ -49,6 +50,8 @@ const rows: Row[] = reports.map((report) => {
     longVerdict: long ? verdictForProfile(long) : null,
   };
 });
+
+const exportRecords: ExportRecord[] = rows.map(({ report }) => buildExportRecord(report));
 
 const runtimeOptions = [...new Set(reports.map((report) => report.runtime.name))].sort();
 const deviceCount = new Set(reports.map((report) => gpuLabel(report))).size;
@@ -162,6 +165,17 @@ fieldllm bench</code></pre>
             </span>
           </div>
 
+          <div class="export-bar">
+            <p class="export-note muted">
+              Exports include only rows matching the current filters. Full validated dataset:{" "}
+              <a href={withBase("reports.json")} download>reports.json</a> (CC BY 4.0).
+            </p>
+            <div class="export-actions">
+              <button type="button" id="export-csv" class="button">Export CSV</button>
+              <button type="button" id="export-json" class="button">Export JSON</button>
+            </div>
+          </div>
+
           <div class="table-wrap">
             <table class="reports-table">
               <thead>
@@ -178,6 +192,7 @@ fieldllm bench</code></pre>
                 {rows.map(({ report, device, search, short, long, shortVerdict, longVerdict }) => (
                   <tr
                     data-report
+                    data-report-id={report.id}
                     data-search={search}
                     data-runtime={report.runtime.name}
                     data-short={shortVerdict?.level ?? ""}
@@ -295,6 +310,13 @@ fieldllm bench</code></pre>
   </section>
 </Base>
 
+<script
+  is:inline
+  type="application/json"
+  id="reports-data"
+  set:html={JSON.stringify(exportRecords).replace(/</g, "\\u003c")}
+></script>
+
 <script is:inline>
   (() => {
     const rows = Array.from(document.querySelectorAll("tr[data-report]"));
@@ -331,4 +353,71 @@ fieldllm bench</code></pre>
     shortFilter.addEventListener("change", apply);
     longFilter.addEventListener("change", apply);
   })();
+</script>
+
+<script>
+  import { toCsv, type ExportRecord } from "fieldllm-core/export";
+
+  const dataElement = document.getElementById("reports-data");
+  const csvButton = document.getElementById("export-csv");
+  const jsonButton = document.getElementById("export-json");
+
+  if (dataElement && csvButton && jsonButton) {
+    let records: ExportRecord[] = [];
+    try {
+      records = JSON.parse(dataElement.textContent || "[]") as ExportRecord[];
+    } catch {
+      records = [];
+    }
+    const byId = new Map(records.map((record) => [record.reportId, record]));
+
+    const visibleRecords = (): ExportRecord[] => {
+      const selected: ExportRecord[] = [];
+      for (const row of Array.from(document.querySelectorAll("tr[data-report]"))) {
+        const tableRow = row as HTMLTableRowElement;
+        if (tableRow.hidden) continue;
+        const id = tableRow.dataset.reportId;
+        const record = id ? byId.get(id) : undefined;
+        if (record) selected.push(record);
+      }
+      return selected;
+    };
+
+    const download = (filename: string, mimeType: string, content: string): void => {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    const fileDate = (): string => new Date().toISOString().slice(0, 10);
+
+    csvButton.addEventListener("click", () => {
+      download(
+        `fieldllm-reports-${fileDate()}.csv`,
+        "text/csv;charset=utf-8",
+        toCsv(visibleRecords()),
+      );
+    });
+
+    jsonButton.addEventListener("click", () => {
+      const selected = visibleRecords();
+      const payload = {
+        schemaVersion: 1,
+        exportedAt: new Date().toISOString(),
+        count: selected.length,
+        records: selected,
+      };
+      download(
+        `fieldllm-reports-${fileDate()}.json`,
+        "application/json;charset=utf-8",
+        `${JSON.stringify(payload, null, 2)}\n`,
+      );
+    });
+  }
 </script>

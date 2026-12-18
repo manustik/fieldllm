@@ -83,7 +83,7 @@ Comandos de `submit`: `fieldllm submit <report.json> [--repo <owner/name>] [--dr
 
 Un informe contiene: sistema operativo y versión, arquitectura/modelo de CPU, núcleos lógicos, RAM, nombre de GPU(s) con VRAM/driver/backend opcionales, nombre y versión del runtime, id y metadatos del modelo, ajustes del perfil, métricas crudas por run, un handle opcional de quien reporta y notas opcionales.
 
-**No** contiene: hostname, usuario, dirección IP, prompts, salidas del modelo, claves de API ni archivos. Los informes son archivos JSON públicos revisados en Git y publicados bajo CC BY 4.0.
+**No** contiene: hostname, usuario, dirección IP, prompts, salidas del modelo, claves de API ni archivos. Los informes son archivos JSON públicos revisados en Git y publicados bajo CC BY 4.0. La web publica además el conjunto validado completo como JSON estático en [`/reports.json`](https://manustik.github.io/fieldllm/reports.json) y permite exportar la vista filtrada de la tabla como CSV o JSON.
 
 ## Contribuir
 
@@ -131,7 +131,8 @@ Consulta [CONTRIBUTING.md](CONTRIBUTING.md) para la estructura, reglas de diseñ
 - [x] Gobernanza del repo + guardas de cadena de suministro npm, Dependabot y política de seguridad
 - [ ] Más perfiles (bucle de agente multi-turno, prompt estilo RAG con instrucciones enterradas en medio del contexto)
 - [ ] Más metadatos de runtimes (LM Studio, llama.cpp server, MLX, vLLM) y multi-GPU
-- [ ] Web: exportación JSON/CSV filtrada y páginas de estimación cuando aún no hay informe medido
+- [x] Web: exportación JSON/CSV filtrada y endpoint de dataset completo `/reports.json`
+- [ ] Web: páginas de estimación cuando aún no hay un informe medido
 - [ ] Traducción al español de la web y guías de runtimes escritas por la comunidad
 - [ ] Exportación de datos abiertos (SQLite/Parquet) y procedencia de release con trusted publishing
 
