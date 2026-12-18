@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import { SITE } from "../lib/site";
+import { withBase } from "../lib/url";
 import { PROFILES, PROFILE_IDS, THRESHOLDS } from "fieldllm-core";
 
 const verdictRows = [
@@ -203,13 +204,20 @@ fieldllm bench --model llama3.2:3b --reporter your-handle</code></pre>
       </li>
     </ul>
 
-    <h2>Contributing and license</h2>
+    <h2>Contributing and review</h2>
     <p>
-      Run <code>fieldllm bench</code>, copy the generated JSON to{" "}
-      <code>data/reports/&lt;id&gt;.json</code>, run <code>pnpm validate:data</code> and open a pull
-      request. Do not hand-edit measurements. Code is MIT-licensed; the dataset in <code>data/</code>{" "}
-      is published under {SITE.dataLicense}. The source lives at{" "}
-      <a href={SITE.repoUrl} rel="noopener">GitHub</a>.
+      Run <code>fieldllm bench</code>, then <code>fieldllm submit &lt;report.json&gt;</code> to validate
+      the report and open a pull request (or copy the file to <code>data/reports/&lt;id&gt;.json</code>{" "}
+      and open a PR manually). Do not hand-edit measurements. Every PR needs green CI and approval from
+      the maintainer (<code>@manustik</code>) before it is squash-merged; see the{" "}
+      <a href={withBase("contribute/")}>contribute page</a> and the{" "}
+      <a href={SITE.securityUrl} rel="noopener">security policy</a> for how changes, Actions and npm
+      releases are protected.
+    </p>
+    <p>
+      Code is {SITE.codeLicense}-licensed; the dataset in <code>data/</code> is published under{" "}
+      {SITE.dataLicense}. The source lives at <a href={SITE.repoUrl} rel="noopener">GitHub</a> and the
+      CLI on <a href={SITE.npmUrl} rel="noopener">npm</a>.
     </p>
   </article>
 </Base>

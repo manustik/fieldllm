@@ -780,3 +780,133 @@ details pre {
     margin-left: 0;
   }
 }
+
+/* Community / contribute */
+
+.cta-band {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 16px;
+  padding: 1.5rem 1.6rem;
+  margin-top: 2.5rem;
+  box-shadow: var(--shadow);
+}
+
+.cta-band h2 {
+  margin-bottom: 0.35rem;
+}
+
+.cta-band p {
+  color: var(--muted);
+  margin: 0;
+  max-width: 62ch;
+}
+
+.cta-band .eyebrow {
+  margin-bottom: 0.45rem;
+}
+
+.cta-band-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.footer-links {
+  display: inline-flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.footer-links a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 2px;
+}
+
+.footer-links a:hover {
+  color: var(--text);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.step {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.25rem;
+  box-shadow: var(--shadow);
+}
+
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-bottom: 0.6rem;
+}
+
+.step h3 {
+  margin-bottom: 0.35rem;
+}
+
+.step p {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin: 0;
+}
+
+.feature-grid-tight {
+  margin-top: 0;
+}
+
+.feature p {
+  margin-bottom: 0.55rem;
+}
+
+.feature p:last-child {
+  margin-bottom: 0;
+}
+
+.feature a {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.prose-list {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+}
+
+.prose-list li {
+  margin-bottom: 0.5rem;
+}
+
+.panel > p:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 860px) {
+  .steps {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,144 @@
+---
+import Base from "../layouts/Base.astro";
+import { SITE } from "../lib/site";
+---
+
+<Base
+  title="Contribute"
+  description="Add your machine to the open fieldllm dataset with one command, or help with code, docs, translations and reviews — no GPU required."
+>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Contribute</p>
+      <h1>Add your machine to the dataset.</h1>
+      <p class="lead">
+        No GPU? No problem. fieldllm is built so a single benchmark run is a real contribution, and
+        there are plenty of ways to help without running a model at all.
+      </p>
+      <div class="hero-actions">
+        <a class="button primary" href={SITE.goodFirstIssuesUrl} rel="noopener">Browse good first issues</a>
+        <a class="button" href={SITE.contributingUrl} rel="noopener">Read the contributing guide</a>
+      </div>
+    </div>
+    <div class="command-card">
+      <div class="command-title">Share a field report in 3 commands</div>
+      <pre><code>npm install -g fieldllm
+fieldllm bench
+fieldllm submit &lt;id&gt;.json</code></pre>
+      <p class="command-note">
+        <code>submit</code> needs the GitHub CLI authenticated (<code>gh auth login</code>). It forks the
+        repository if needed, pushes <code>data/reports/&lt;id&gt;.json</code> and opens the pull request
+        for you — no git clone required.
+      </p>
+    </div>
+  </section>
+
+  <section class="steps" aria-label="How contributing works">
+    <article class="step">
+      <span class="step-num">1</span>
+      <h3>Measure on your machine</h3>
+      <p>
+        <code>fieldllm bench</code> runs <code>short-chat</code> and <code>long-context</code> against
+        your local runtime and writes a reproducible <code>&lt;id&gt;.json</code> report with TTFT,
+        prefill, decode and every raw run.
+      </p>
+    </article>
+    <article class="step">
+      <span class="step-num">2</span>
+      <h3>Open a pull request</h3>
+      <p>
+        <code>fieldllm submit &lt;id&gt;.json</code> validates the report locally, creates a
+        <code>report/&lt;id&gt;</code> branch on your fork and opens a PR with a summary table. Use
+        <code>--dry-run</code> to preview it first.
+      </p>
+    </article>
+    <article class="step">
+      <span class="step-num">3</span>
+      <h3>CI + maintainer review</h3>
+      <p>
+        CI validates the schema, semantics and publish-safety guards. The maintainer
+        (<code>@manustik</code>) reviews and approves every PR before squash merge — then this site
+        includes your machine.
+      </p>
+    </article>
+  </section>
+
+  <section class="panel" aria-label="Ways to help">
+    <h2>Ways to help — with or without a GPU</h2>
+    <div class="feature-grid feature-grid-tight">
+      <article class="feature">
+        <h3>Submit a field report</h3>
+        <p>
+          A GPU, a Mac, a Steam Deck or an old CPU all count. Real measurements with provenance are the
+          core of the dataset.
+        </p>
+        <a href="https://github.com/manustik/fieldllm/blob/main/CONTRIBUTING.md#submitting-a-field-report-5-minute-version" rel="noopener">5-minute guide →</a>
+      </article>
+      <article class="feature">
+        <h3>Pick a good first issue</h3>
+        <p>
+          Scoped tasks in the CLI, site, docs and CI, labelled <code>good first issue</code> and with
+          clear acceptance criteria.
+        </p>
+        <a href={SITE.goodFirstIssuesUrl} rel="noopener">Browse issues →</a>
+      </article>
+      <article class="feature">
+        <h3>Docs &amp; translations</h3>
+        <p>
+          Spanish translations for the site and guides, runtime how-tos (Ollama, LM Studio, llama.cpp,
+          vLLM) and methodology clarifications are very welcome.
+        </p>
+        <a href={SITE.issuesUrl} rel="noopener">Find a docs issue →</a>
+      </article>
+      <article class="feature">
+        <h3>Build the CLI &amp; site</h3>
+        <p>
+          New workload profiles, richer runtime metadata, JSON/CSV export, estimator pages and
+          accessibility polish. Open an issue or discussion before a larger change.
+        </p>
+        <a href={SITE.contributingUrl} rel="noopener">Development setup →</a>
+      </article>
+      <article class="feature">
+        <h3>Share &amp; discuss</h3>
+        <p>
+          Share your reports, propose methodology changes or help other people interpret numbers in
+          GitHub Discussions.
+        </p>
+        <a href={SITE.discussionsUrl} rel="noopener">Open Discussions →</a>
+      </article>
+      <article class="feature">
+        <h3>Report security issues privately</h3>
+        <p>
+          Never report vulnerabilities in a public issue. Use GitHub private vulnerability reporting as
+          described in the security policy.
+        </p>
+        <a href={SITE.securityUrl} rel="noopener">Read SECURITY.md →</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="How contributions are protected">
+    <h2>How your contribution is protected</h2>
+    <ul class="prose-list">
+      <li>
+        <strong><code>main</code> is protected.</strong> Every change lands via pull request with CI
+        green, an approval from the code owner <code>@manustik</code>, resolved conversations, an
+        up-to-date branch and a linear history. Force pushes and branch deletion are blocked; only
+        squash merge is allowed.
+      </li>
+      <li>
+        <strong>Contributors work from forks.</strong> Fork PR workflows require maintainer approval,
+        never receive repository secrets and run with read-only tokens.
+      </li>
+      <li>
+        <strong>npm releases are inert and reviewed.</strong> No install or lifecycle scripts,
+        allowlisted runtime dependencies, tarballs limited to <code>dist/</code>, and manual
+        maintainer-only publishing with 2FA.
+      </li>
+    </ul>
+    <p>
+      By participating you agree to the <a href={SITE.codeOfConductUrl} rel="noopener">Code of Conduct</a>.
+      Questions are welcome in <a href={SITE.discussionsUrl} rel="noopener">Discussions</a>.
+    </p>
+  </section>
+</Base>

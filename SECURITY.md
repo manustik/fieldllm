@@ -40,11 +40,20 @@ Out of scope: vulnerabilities in third-party local runtimes or model weights, de
 
 - Default workflow permissions are **read-only**; Actions cannot create or approve pull requests.
 - Every workflow declares its own least-privilege `permissions`, and only the Pages deploy job gets `pages: write` and `id-token: write`.
-- All third-party actions are pinned to full commit SHAs, and the repository setting **Require actions to be pinned to a full-length commit SHA** is enabled.
-- PR workflows triggered from forks require maintainer approval, never use `pull_request_target`, and never receive repository secrets. CI runs only build, tests, validation and the publish-safety guard.
+- Every action used by workflows is pinned to a full commit SHA, and workflow changes are reviewed through CODEOWNERS. The repository-wide "require SHA pinning" enforcement toggle is kept off because GitHub's official Pages actions internally reference nested actions by tag, which that toggle blocks at deploy time.
+- PR code workflows triggered from forks require maintainer approval and never receive repository secrets. CI runs only build, tests, validation and the publish-safety guard. No workflow checks out or executes pull request code in a privileged context, and none uses `pull_request_target`.
+- A **base-branch security guard** (`security-guard.yml`, required status check `security-guard`) runs with `workflow_run` from the protected default branch after `CI` finishes on a pull request, so a PR cannot change the guard for itself. It never checks out or executes pull request code, has no third-party actions and no repository secrets; it uses the API with read-only permissions (plus `checks: write` only to publish its own `security-guard` check run on the PR head commit). It reads the PR's changed file list and labels and fails the `security-guard` check if the PR touches `.github/**`, `scripts/**`, root `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `SECURITY.md`, `RELEASING.md` or a package `package.json`/`tsconfig.json` until the maintainer has reviewed those changes and added the `security-approved` label. External contributors cannot add labels. After adding the label, the maintainer re-runs the `Security guard` workflow (Actions → Security guard → **Re-run all jobs**, or `gh run rerun <run-id>`) to publish the passing check.
 - No workflow publishes to npm. Releases are published manually by the maintainer with npm 2FA; there is no `NPM_TOKEN` in CI.
 - Dependabot alerts, automated security fixes and weekly Dependabot PRs for npm and GitHub Actions are enabled, and those PRs need the same review and checks as any other change.
 - Secret scanning, push protection and private vulnerability reporting are enabled.
+
+### Limits of in-repo CI and why there is no "auto-restore" workflow
+
+Workflows live in this repository, so a pull request can propose changes to them. External contributors cannot merge or push to `main`, fork PR workflows need the maintainer's approval to run, `CODEOWNERS` requires the maintainer's approval on `.github/**`, and the required `security-guard` check runs from the base branch via `workflow_run` and requires the `security-approved` label for CI/security/publishing files. That makes CI tampering an explicit, reviewed maintainer decision rather than a silent bypass.
+
+A workflow that "restores" critical files inside this same repository would not be a real security boundary: anyone able to merge workflow or config changes could also alter or disable the restore workflow first. Truly external enforcement requires GitHub's "require workflows to pass before merging" rulesets that reference a workflow from a separate, centrally owned repository. GitHub currently offers that rule for organization/enterprise rulesets; on this personal-account repository the rulesets API rejects the `workflows` rule (`422 Invalid rule 'workflows'`). If the project moves to an organization, the next hardening step is to require a workflow from a separate org-owned repository via an organization ruleset, or to require checks from a dedicated GitHub App/external CI service whose check context is restricted by `app_id`.
+
+In the meantime, the ultimate protection is that CI has no publishing rights: even a tampered CI run cannot publish to npm. Publishing is a manual maintainer action from a reviewed `main` with npm 2FA and verified tarballs ([RELEASING.md](RELEASING.md)).
 
 ### npm publishing
 

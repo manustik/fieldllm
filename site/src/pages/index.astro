@@ -254,6 +254,21 @@ fieldllm bench</code></pre>
     }
   </section>
 
+  <section class="cta-band" aria-label="Contribute a field report">
+    <div>
+      <p class="eyebrow">Open dataset · reviewed by a human</p>
+      <h2>Your machine is missing from the dataset.</h2>
+      <p>
+        Run one command on a GPU, a laptop or an old CPU. Your report is validated by CI, reviewed and
+        approved by the maintainer, and credited with your optional reporter handle.
+      </p>
+    </div>
+    <div class="cta-band-actions">
+      <a class="button primary" href={withBase("contribute/")}>Contribute a field report</a>
+      <a class="button" href={SITE.goodFirstIssuesUrl} rel="noopener">Good first issues</a>
+    </div>
+  </section>
+
   <section class="feature-grid" aria-label="Why fieldllm">
     <article class="feature">
       <h3>Workloads, not a single score</h3>
@@ -272,7 +287,8 @@ fieldllm bench</code></pre>
     <article class="feature">
       <h3>Open data, easy to contribute</h3>
       <p>
-        Reports are plain JSON files reviewed in Git, published under CC BY 4.0. One command, one
+        Reports are plain JSON files reviewed in Git, published under CC BY 4.0. Run
+        <code>fieldllm bench</code>, then <code>fieldllm submit report.json</code>: one command, one
         pull request, and your machine is in the dataset.
       </p>
     </article>

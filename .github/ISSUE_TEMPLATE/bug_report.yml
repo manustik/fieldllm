@@ -1,0 +1,54 @@
+name: Bug report
+description: Something in the CLI, site, data pipeline or docs is broken.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! **Do not include secrets, tokens or personal data.** For security issues, use the Security tab instead (see SECURITY.md).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `fieldllm ...`
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Command output or logs
+      description: Paste output with any secrets or personal info removed.
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: fieldllm version
+      description: Output of `fieldllm --version`
+      placeholder: 0.2.0
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, hardware and runtime
+      placeholder: Windows 11 · RTX 4060 8 GB · Ollama 0.40.23 / Node 22
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and did not find a duplicate.
+          required: true
+        - label: I removed secrets, tokens and personal data from this report.
+          required: true

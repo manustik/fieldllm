@@ -35,9 +35,10 @@ import {
   inferModelMeta,
   resolveTarget,
 } from "./runtimes.js";
+import { DEFAULT_SUBMIT_REPO, submitReportFile } from "./submit.js";
 import { validatePaths } from "./validate.js";
 
-const BOOLEAN_FLAGS = new Set(["help", "version", "json", "field-only", "skip-warmup", "force"]);
+const BOOLEAN_FLAGS = new Set(["help", "version", "json", "field-only", "skip-warmup", "force", "dry-run"]);
 
 interface ParsedArgs {
   positionals: string[];
@@ -135,6 +136,12 @@ Usage:
   fieldllm validate [paths...] [--field-only]
       Validate report files or directories (default: data/reports).
 
+  fieldllm submit <report.json> [--repo <owner/name>] [--dry-run]
+      Open a pull request adding the report to data/reports/ using the GitHub CLI (gh).
+      Fork contributors get a fork and a cross-repository PR; the maintainer opens a branch + PR directly.
+      --repo <owner/name>    Target repository (default: manustik/fieldllm)
+      --dry-run              Validate the report and print the planned PR without calling GitHub
+
   fieldllm schema [--out <file>]
       Print the JSON Schema for report files.
 
@@ -231,6 +238,44 @@ function cmdValidate(positionals: string[], flags: Record<string, string | boole
   console.log("");
   console.log(`Validated ${outcome.valid}/${outcome.files} report file(s).`);
   return outcome.valid === outcome.files ? 0 : 1;
+}
+
+async function cmdSubmit(
+  positionals: string[],
+  flags: Record<string, string | boolean>,
+): Promise<number> {
+  const file = positionals[0];
+  if (!file) {
+    throw new Error("Usage: fieldllm submit <report.json> [--repo <owner/name>] [--dry-run]");
+  }
+  const repo = stringFlag(flags, "repo") ?? DEFAULT_SUBMIT_REPO;
+  const dryRun = flags["dry-run"] === true;
+  const log = (message: string): void => {
+    process.stderr.write(`${dim(`  ${message}`)}\n`);
+  };
+
+  const result = await submitReportFile({ filePath: path.resolve(file), repo, dryRun, log });
+
+  if (result.dryRun) {
+    console.log(bold("Dry run: report is valid. Nothing was sent to GitHub."));
+    console.log(`  repository: ${result.repo}`);
+    console.log(`  branch:     ${result.branch}`);
+    console.log(`  file:       ${result.filePath}`);
+    console.log(`  PR title:   ${result.prTitle}`);
+    console.log("");
+    console.log(dim("--- PR body ---"));
+    console.log(result.prBody);
+    return 0;
+  }
+
+  console.log(green(`Opened pull request${result.prUrl ? `: ${result.prUrl}` : ""}`));
+  console.log(
+    dim(
+      `  branch ${result.branch} on ${result.fork} → ${result.repo}:main · file ${result.filePath}`,
+    ),
+  );
+  console.log(dim("  The maintainer (@manustik) reviews and approves it. CI runs automatically."));
+  return 0;
 }
 
 async function cmdBench(flags: Record<string, string | boolean>): Promise<number> {
@@ -418,7 +463,7 @@ async function cmdBench(flags: Record<string, string | boolean>): Promise<number
   } else {
     console.log(
       dim(
-        `Share it: copy the file to data/reports/${report.id}.json in the fieldllm repo and open a pull request.`,
+        `Share it: run \`fieldllm submit ${destination}\` to validate the report and open a pull request (requires the GitHub CLI).`,
       ),
     );
   }
@@ -450,6 +495,8 @@ async function main(argv: string[]): Promise<number> {
       return cmdBench(flags);
     case "validate":
       return cmdValidate(rest, flags);
+    case "submit":
+      return cmdSubmit(rest, flags);
     case "schema":
       return cmdSchema(flags);
     default:
