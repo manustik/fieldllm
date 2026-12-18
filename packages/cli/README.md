@@ -23,6 +23,8 @@ Requires Node.js 20+ and a local runtime exposing OpenAI-compatible `/v1/models`
 fieldllm detect      # detected hardware + reachable local runtimes
 fieldllm bench       # measure the loaded model and write <id>.json
 fieldllm submit <id>.json   # validate the report and open a pull request (uses GitHub CLI gh)
+fieldllm compare reports/*.json   # compare reports side by side (--markdown / --json)
+fieldllm sweep --models a,b --out reports/   # one report per model on the current runtime
 fieldllm profiles    # list workload profiles
 fieldllm validate data/reports --field-only
 fieldllm --help
@@ -51,6 +53,18 @@ fieldllm bench --profiles short-chat --repeats 1
 ```
 
 > For the `long-context` profile with Ollama, make sure the server context window is at least 8k tokens (for example start Ollama with `OLLAMA_CONTEXT_LENGTH=8192`) and record it in `--notes`; otherwise Ollama truncates the prompt and the report will show fewer prompt tokens than expected. `fieldllm bench` prints a warning when reported prompt tokens fall far below the target.
+
+## Compare and sweep
+
+```bash
+fieldllm compare reports/*.json            # side-by-side terminal table
+fieldllm compare reports/ --markdown       # Markdown table for issues, PRs and Discussions
+fieldllm compare a.json b.json --json      # machine-readable comparison
+fieldllm sweep --models llama3.2:1b,llama3.2:3b --profiles short-chat --repeats 1 --out reports/
+```
+
+- `compare` loads report files and/or directories and shows verdicts, TTFT, prefill, decode, hardware, model and runtime; missing profiles render as `—`.
+- `sweep` runs a matrix of comma-separated `--models` against one runtime endpoint, warming up each model once (unless `--skip-warmup`), writing `<id>.json` per successful model into `--out <dir>` (default: current directory), and printing a comparison table. It continues when a model fails and exits non-zero if any model failed. Options: `--runtime`, `--base-url`, `--profiles`, `--repeats`, `--context-tokens`, `--reporter`, `--notes`, `--force`, `--skip-warmup`.
 
 ## Share your report
 

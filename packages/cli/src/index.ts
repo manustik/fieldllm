@@ -15,6 +15,13 @@ import {
   type RuntimeInfo,
 } from "fieldllm-core";
 import { benchProfile, promptTruncationWarning, warmupModel } from "./bench.js";
+import {
+  buildComparisonRow,
+  formatComparisonJson,
+  formatComparisonMarkdown,
+  formatComparisonTable,
+  loadReportsFromPaths,
+} from "./compare.js";
 import { detectHardware } from "./hardware.js";
 import {
   bold,
@@ -33,12 +40,23 @@ import {
   detectRuntimes,
   fetchOllamaMeta,
   inferModelMeta,
+  resolveRuntime,
   resolveTarget,
 } from "./runtimes.js";
 import { DEFAULT_SUBMIT_REPO, submitReportFile } from "./submit.js";
+import { runSweep } from "./sweep.js";
 import { validatePaths } from "./validate.js";
 
-const BOOLEAN_FLAGS = new Set(["help", "version", "json", "field-only", "skip-warmup", "force", "dry-run"]);
+const BOOLEAN_FLAGS = new Set([
+  "help",
+  "version",
+  "json",
+  "markdown",
+  "field-only",
+  "skip-warmup",
+  "force",
+  "dry-run",
+]);
 
 interface ParsedArgs {
   positionals: string[];
@@ -141,6 +159,25 @@ Usage:
       Fork contributors get a fork and a cross-repository PR; the maintainer opens a branch + PR directly.
       --repo <owner/name>    Target repository (default: manustik/fieldllm)
       --dry-run              Validate the report and print the planned PR without calling GitHub
+
+  fieldllm compare <report.json|dir> [...] [--json|--markdown]
+      Compare local reports side by side (verdicts, TTFT, prefill, decode, hardware/model/runtime).
+      --markdown             Print a Markdown table for issues, pull requests and discussions
+      --json                 Print the comparison as JSON
+
+  fieldllm sweep [options]
+      Benchmark several models on one runtime endpoint and write one report per model.
+      --models <list>        Comma-separated model ids (default: --model or the only loaded model)
+      --runtime <name>       ollama | lm-studio | llama-cpp | vllm | mlx | openai-compatible
+      --base-url <url>       OpenAI-compatible base URL, e.g. http://127.0.0.1:11434/v1
+      --profiles <list>      Comma-separated: short-chat,long-context (default: both)
+      --repeats <n>          Override repeats per profile
+      --context-tokens <n>   Override target prompt tokens for long-context
+      --reporter <handle>    Optional name/handle to include in every report
+      --notes <text>         Optional free-form note (max 2000 characters) for every report
+      --out <dir>            Directory for report files (default: current directory)
+      --force                Overwrite existing report files
+      --skip-warmup          Skip the untimed warm-up request for each model
 
   fieldllm schema [--out <file>]
       Print the JSON Schema for report files.
@@ -278,6 +315,165 @@ async function cmdSubmit(
   return 0;
 }
 
+function parseProfileIds(raw: string | undefined): ProfileId[] {
+  if (!raw || raw === "all") return [...DEFAULT_PROFILE_IDS];
+  const parsed = raw
+    .split(",")
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0)
+    .map((value) => {
+      if (!isProfileId(value)) {
+        throw new Error(`Unknown profile "${value}". Valid profiles: ${PROFILE_IDS.join(", ")}`);
+      }
+      return value;
+    });
+  if (parsed.length === 0) throw new Error("--profiles is empty");
+  return Array.from(new Set(parsed));
+}
+
+async function cmdCompare(
+  positionals: string[],
+  flags: Record<string, string | boolean>,
+): Promise<number> {
+  if (positionals.length === 0) {
+    throw new Error("Usage: fieldllm compare <report.json|directory> [...] [--json|--markdown]");
+  }
+  const asJson = flags.json === true;
+  const asMarkdown = flags.markdown === true;
+  if (asJson && asMarkdown) throw new Error("Choose either --json or --markdown, not both.");
+
+  const reports = loadReportsFromPaths(positionals);
+  const rows = reports.map(buildComparisonRow);
+
+  if (asJson) {
+    process.stdout.write(`${formatComparisonJson(rows)}\n`);
+    return 0;
+  }
+  if (asMarkdown) {
+    console.log(formatComparisonMarkdown(rows));
+    return 0;
+  }
+  console.log(formatComparisonTable(rows));
+  return 0;
+}
+
+async function cmdSweep(flags: Record<string, string | boolean>): Promise<number> {
+  const runtimeFlag = stringFlag(flags, "runtime");
+  const baseUrlFlag = stringFlag(flags, "base-url") ?? stringFlag(flags, "url");
+  const modelFlag = stringFlag(flags, "model");
+  const modelsFlag = stringFlag(flags, "models");
+  const outDir = stringFlag(flags, "out") ?? process.cwd();
+  const reporter = stringFlag(flags, "reporter") ?? null;
+  const notes = stringFlag(flags, "notes") ?? null;
+  const skipWarmup = flags["skip-warmup"] === true;
+  const force = flags.force === true;
+  const repeatsFlag = positiveIntFlag(flags, "repeats");
+  const contextTokensFlag = positiveIntFlag(flags, "context-tokens");
+  const profileIds = parseProfileIds(stringFlag(flags, "profiles"));
+
+  const [runtimeTarget, hardware] = await Promise.all([
+    resolveRuntime({ runtime: runtimeFlag, baseUrl: baseUrlFlag }),
+    detectHardware(),
+  ]);
+
+  let models: string[];
+  if (modelsFlag) {
+    models = Array.from(
+      new Set(
+        modelsFlag
+          .split(",")
+          .map((value) => value.trim())
+          .filter((value) => value.length > 0),
+      ),
+    );
+    if (models.length === 0) throw new Error("--models is empty");
+  } else if (modelFlag) {
+    models = [modelFlag];
+  } else if (runtimeTarget.models.length === 1) {
+    models = [runtimeTarget.models[0] as string];
+  } else if (runtimeTarget.models.length === 0) {
+    throw new Error(
+      `No models are available at ${runtimeTarget.baseUrl}. Load or pull at least one model first (for example: ollama pull llama3.2:3b).`,
+    );
+  } else {
+    throw new Error(
+      `Multiple models are available at ${runtimeTarget.baseUrl}. Pass --models <id,id,...> to choose. Available: ${runtimeTarget.models.join(", ")}`,
+    );
+  }
+
+  const gpuText =
+    hardware.gpus.length > 0
+      ? hardware.gpus
+          .map((gpu) => `${gpu.name}${gpu.vramGb != null ? ` (${gpu.vramGb} GB)` : ""}`)
+          .join(", ")
+      : "CPU only";
+
+  console.error("");
+  console.error(
+    bold(
+      `fieldllm sweep · ${models.length} model(s) on ${runtimeTarget.name}${runtimeTarget.version ? ` ${runtimeTarget.version}` : ""} at ${runtimeTarget.baseUrl}`,
+    ),
+  );
+  console.error(dim(`  hardware: ${gpuText} · RAM ${hardware.ramGb} GB · CPU ${hardware.cpu.model}`));
+  console.error(dim(`  writing report(s) to ${path.resolve(outDir)}`));
+  for (const model of models) {
+    if (runtimeTarget.models.length > 0 && !runtimeTarget.models.includes(model)) {
+      console.error(
+        yellow(`  warning: "${model}" was not listed by ${runtimeTarget.baseUrl}/models (continuing anyway).`),
+      );
+    }
+  }
+  console.error("");
+
+  const progress = (message: string): void => {
+    process.stderr.write(`${dim(`  ${message}`)}\n`);
+  };
+
+  const outcome = await runSweep({
+    baseUrl: runtimeTarget.baseUrl,
+    runtime: { name: runtimeTarget.name, version: runtimeTarget.version ?? null },
+    hardware,
+    models,
+    profileIds,
+    outDir,
+    repeats: repeatsFlag,
+    contextTokens: contextTokensFlag,
+    reporter,
+    notes,
+    skipWarmup,
+    force,
+    onProgress: progress,
+  });
+
+  for (const result of outcome.results) {
+    if (!result.ok) {
+      console.error(red(`  failed ${result.model}: ${result.error ?? "unknown error"}`));
+      continue;
+    }
+    for (const profileResult of result.report?.profiles ?? []) {
+      const warning = promptTruncationWarning(profileResult);
+      if (warning) console.error(yellow(`  warning (${result.model}): ${warning}`));
+    }
+  }
+
+  if (outcome.reports.length > 0) {
+    console.log("");
+    console.log(formatComparisonTable(outcome.reports.map(buildComparisonRow)));
+    console.log("");
+    console.log(green(`Wrote ${outcome.reports.length} report(s) to ${outcome.outDir}`));
+    console.log(
+      dim("Next: review the reports, then share individual files with `fieldllm submit <file>`."),
+    );
+  }
+
+  const failed = outcome.results.filter((result) => !result.ok);
+  if (failed.length > 0) {
+    console.error(yellow(`${failed.length} model(s) failed; see errors above.`));
+    return 1;
+  }
+  return 0;
+}
+
 async function cmdBench(flags: Record<string, string | boolean>): Promise<number> {
   const runtimeFlag = stringFlag(flags, "runtime");
   const baseUrlFlag = stringFlag(flags, "base-url") ?? stringFlag(flags, "url");
@@ -290,24 +486,7 @@ async function cmdBench(flags: Record<string, string | boolean>): Promise<number
   const repeatsFlag = positiveIntFlag(flags, "repeats");
   const contextTokensFlag = positiveIntFlag(flags, "context-tokens");
 
-  const profilesFlag = stringFlag(flags, "profiles");
-  let profileIds: ProfileId[];
-  if (!profilesFlag || profilesFlag === "all") {
-    profileIds = [...DEFAULT_PROFILE_IDS];
-  } else {
-    profileIds = profilesFlag
-      .split(",")
-      .map((value) => value.trim())
-      .filter((value) => value.length > 0)
-      .map((value) => {
-        if (!isProfileId(value)) {
-          throw new Error(`Unknown profile "${value}". Valid profiles: ${PROFILE_IDS.join(", ")}`);
-        }
-        return value;
-      });
-    if (profileIds.length === 0) throw new Error("--profiles is empty");
-    profileIds = Array.from(new Set(profileIds));
-  }
+  const profileIds = parseProfileIds(stringFlag(flags, "profiles"));
 
   const progress = (message: string): void => {
     process.stderr.write(`${dim(`  ${message}`)}\n`);
@@ -499,6 +678,10 @@ async function main(argv: string[]): Promise<number> {
       return cmdBench(flags);
     case "validate":
       return cmdValidate(rest, flags);
+    case "compare":
+      return cmdCompare(rest, flags);
+    case "sweep":
+      return cmdSweep(flags);
     case "submit":
       return cmdSubmit(rest, flags);
     case "schema":
