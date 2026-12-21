@@ -38,8 +38,8 @@ import { buildReport } from "./report.js";
 import {
   RUNTIME_CANDIDATES,
   detectRuntimes,
-  fetchOllamaMeta,
-  inferModelMeta,
+  fetchRuntimeModelMeta,
+  mergeModelMeta,
   resolveRuntime,
   resolveTarget,
 } from "./runtimes.js";
@@ -497,14 +497,10 @@ async function cmdBench(flags: Record<string, string | boolean>): Promise<number
     detectHardware(),
   ]);
 
-  const inferred = inferModelMeta(target.model);
-  const ollamaMeta = target.name === "ollama" ? await fetchOllamaMeta(target.baseUrl, target.model) : null;
+  const nativeMeta = await fetchRuntimeModelMeta(target.name, target.baseUrl, target.model);
   const model: ModelInfo = {
     id: target.model,
-    family: ollamaMeta?.family ?? inferred.family ?? null,
-    parametersB: ollamaMeta?.parametersB ?? inferred.parametersB ?? null,
-    quantization: ollamaMeta?.quantization ?? inferred.quantization ?? null,
-    sizeGb: ollamaMeta?.sizeGb ?? inferred.sizeGb ?? null,
+    ...mergeModelMeta(target.model, nativeMeta),
   };
 
   const gpuText =

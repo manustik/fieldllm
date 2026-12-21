@@ -131,7 +131,7 @@ Prefer doing it by hand? Copy the report to `data/reports/<id>.json` (file name 
 | Runtime | Default endpoint | Notes |
 | --- | --- | --- |
 | Ollama | `http://127.0.0.1:11434/v1` | Version and model metadata read from `/api/version` and `/api/tags` |
-| LM Studio | `http://127.0.0.1:1234/v1` | OpenAI-compatible server |
+| LM Studio | `http://127.0.0.1:1234/v1` | OpenAI-compatible server; model metadata (arch, quantization) read from native `/api/v0/models` when available |
 | llama.cpp server | `http://127.0.0.1:8080/v1` | OpenAI-compatible server |
 | vLLM | `http://127.0.0.1:8000/v1` | OpenAI-compatible server |
 | Anything else | `--base-url <url>` | Any server exposing `/v1/models` and `/v1/chat/completions` |

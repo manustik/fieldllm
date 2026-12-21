@@ -12,7 +12,7 @@ import {
 import { benchProfile, warmupModel } from "./bench.js";
 import { formatMs } from "./output.js";
 import { buildReport } from "./report.js";
-import { fetchOllamaMeta, inferModelMeta } from "./runtimes.js";
+import { fetchRuntimeModelMeta, mergeModelMeta } from "./runtimes.js";
 
 export interface SweepOptions {
   baseUrl: string;
@@ -60,17 +60,14 @@ export async function runSweep(options: SweepOptions): Promise<SweepOutcome> {
     const modelId = options.models[modelIndex] as string;
     progress(`model ${modelIndex + 1}/${options.models.length}: ${modelId}`);
     try {
-      const inferred = inferModelMeta(modelId);
-      const ollamaMeta =
-        options.runtime.name === "ollama"
-          ? await fetchOllamaMeta(options.baseUrl, modelId).catch(() => null)
-          : null;
+      const nativeMeta = await fetchRuntimeModelMeta(
+        options.runtime.name,
+        options.baseUrl,
+        modelId,
+      );
       const model: ModelInfo = {
         id: modelId,
-        family: ollamaMeta?.family ?? inferred.family ?? null,
-        parametersB: ollamaMeta?.parametersB ?? inferred.parametersB ?? null,
-        quantization: ollamaMeta?.quantization ?? inferred.quantization ?? null,
-        sizeGb: ollamaMeta?.sizeGb ?? inferred.sizeGb ?? null,
+        ...mergeModelMeta(modelId, nativeMeta),
       };
 
       if (!options.skipWarmup) {
