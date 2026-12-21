@@ -15,7 +15,7 @@ It reports **TTFT**, **prefill tok/s**, **decode tok/s**, token counts and a ver
 npm install -g fieldllm
 ```
 
-Requires Node.js 20+ and a local runtime exposing OpenAI-compatible `/v1/models` and `/v1/chat/completions`.
+Requires Node.js 20+ and a local runtime exposing OpenAI-compatible `/v1/models` and `/v1/chat/completions`. See [`docs/runtimes.md`](../../docs/runtimes.md) for runtime setup recipes (Ollama context length, LM Studio, llama.cpp server, vLLM) and common pitfalls.
 
 ## Usage
 

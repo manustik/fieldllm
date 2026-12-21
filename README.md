@@ -136,6 +136,8 @@ Prefer doing it by hand? Copy the report to `data/reports/<id>.json` (file name 
 | vLLM | `http://127.0.0.1:8000/v1` | OpenAI-compatible server |
 | Anything else | `--base-url <url>` | Any server exposing `/v1/models` and `/v1/chat/completions` |
 
+See [docs/runtimes.md](docs/runtimes.md) for copy-paste setup recipes for Ollama, LM Studio, llama.cpp server and vLLM, including context-length settings, default URLs and common pitfalls.
+
 ## What gets collected
 
 A report contains: OS name/version, CPU architecture/model, logical cores, RAM, GPU name(s) with optional VRAM/driver/backend, runtime name and version, model id and metadata, profile settings, raw per-run metrics, an optional reporter handle and optional notes.

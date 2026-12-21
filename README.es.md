@@ -34,7 +34,7 @@ Cada informe registra **TTFT**, **prefill efectivo (tok/s)**, **decode (tok/s)**
 
 ## Inicio rápido
 
-Requisitos: Node.js 20+ y un runtime local compatible con OpenAI (Ollama, LM Studio, llama.cpp server, vLLM o cualquier servidor con `/v1/chat/completions` y `/v1/models`).
+Requisitos: Node.js 20+ y un runtime local compatible con OpenAI (Ollama, LM Studio, llama.cpp server, vLLM o cualquier servidor con `/v1/chat/completions` y `/v1/models`). Consulta [docs/runtimes.md](docs/runtimes.md) para recetas de configuración por runtime (ventana de contexto, URLs por defecto y errores comunes).
 
 ```bash
 npm install -g fieldllm
