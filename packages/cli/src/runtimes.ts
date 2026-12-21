@@ -223,6 +223,60 @@ export async function fetchOllamaMeta(baseUrl: string, modelId: string): Promise
   return meta;
 }
 
+interface LmStudioModel {
+  id?: unknown;
+  arch?: unknown;
+  quantization?: unknown;
+}
+
+/**
+ * Reads model metadata from LM Studio's native REST API (`/api/v0/models`).
+ * Best-effort: returns null when the endpoint is missing, unreachable, returns
+ * an unexpected shape, or does not list this model.
+ */
+export async function fetchLmStudioMeta(baseUrl: string, modelId: string): Promise<ModelMeta | null> {
+  let origin: string;
+  try {
+    origin = new URL(baseUrl).origin;
+  } catch {
+    return null;
+  }
+  const data = await fetchJson<{ data?: LmStudioModel[] }>(`${origin}/api/v0/models`, 2000);
+  if (!data || !Array.isArray(data.data)) return null;
+  const entries = data.data.filter(
+    (item): item is LmStudioModel => Boolean(item) && typeof item === "object",
+  );
+  const normalizedId = modelId.toLowerCase();
+  const entry =
+    entries.find((item) => item.id === modelId) ??
+    entries.find(
+      (item) => typeof item.id === "string" && item.id.toLowerCase() === normalizedId,
+    );
+  if (!entry) return null;
+
+  const meta: ModelMeta = {};
+  if (typeof entry.arch === "string" && entry.arch.trim()) meta.family = entry.arch.trim();
+  if (typeof entry.quantization === "string" && entry.quantization.trim()) {
+    meta.quantization = entry.quantization.trim();
+  }
+  return meta;
+}
+
+/** Fetches runtime-native model metadata when supported, falling back silently on errors. */
+export async function fetchRuntimeModelMeta(
+  runtime: RuntimeName,
+  baseUrl: string,
+  modelId: string,
+): Promise<ModelMeta | null> {
+  try {
+    if (runtime === "ollama") return await fetchOllamaMeta(baseUrl, modelId);
+    if (runtime === "lm-studio") return await fetchLmStudioMeta(baseUrl, modelId);
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 /** Best-effort metadata inferred from identifiers such as "qwen2.5-coder:7b-instruct-q4_K_M". */
 export function inferModelMeta(modelId: string): ModelMeta {
   const lastSegment = modelId.split("/").pop() ?? modelId;
@@ -237,4 +291,15 @@ export function inferModelMeta(modelId: string): ModelMeta {
   const quant = /\b(iq\d_[a-z0-9_]+|q\d(?:_[a-z0-9]+)+|f16|bf16|fp16)\b/i.exec(modelId);
   if (quant?.[1]) meta.quantization = quant[1].toUpperCase();
   return meta;
+}
+
+/** Merges runtime-native metadata over the best-effort identifier inference. */
+export function mergeModelMeta(modelId: string, nativeMeta: ModelMeta | null): ModelMeta {
+  const inferred = inferModelMeta(modelId);
+  return {
+    family: nativeMeta?.family ?? inferred.family ?? null,
+    parametersB: nativeMeta?.parametersB ?? inferred.parametersB ?? null,
+    quantization: nativeMeta?.quantization ?? inferred.quantization ?? null,
+    sizeGb: nativeMeta?.sizeGb ?? inferred.sizeGb ?? null,
+  };
 }

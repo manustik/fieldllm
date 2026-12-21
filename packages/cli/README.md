@@ -54,6 +54,8 @@ fieldllm bench --profiles short-chat --repeats 1
 
 > For the `long-context` profile with Ollama, make sure the server context window is at least 8k tokens (for example start Ollama with `OLLAMA_CONTEXT_LENGTH=8192`) and record it in `--notes`; otherwise Ollama truncates the prompt and the report will show fewer prompt tokens than expected. `fieldllm bench` prints a warning when reported prompt tokens fall far below the target.
 
+> For LM Studio, `bench` and `sweep` enrich the report with model metadata from the native `/api/v0/models` endpoint (`arch` as family and `quantization`). If that endpoint is unavailable or returns an unexpected response, the CLI falls back to inferring metadata from the model id.
+
 ## Compare and sweep
 
 ```bash
