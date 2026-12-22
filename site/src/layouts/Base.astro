@@ -6,24 +6,48 @@ import { withBase } from "../lib/url";
 interface Props {
   title?: string;
   description?: string;
+  lang?: "en" | "es";
 }
 
-const { title, description = SITE.description } = Astro.props;
-const pageTitle = title ? `${title} · ${SITE.name}` : `${SITE.name} — ${SITE.tagline}`;
+const { title, description = SITE.description, lang = "en" } = Astro.props;
+const isSpanish = lang === "es";
+const pageTitle = title ? `${title} · ${SITE.name}` : `${SITE.name} - ${SITE.tagline}`;
 const homeHref = withBase("/");
 const methodologyHref = withBase("methodology/");
 const contributeHref = withBase("contribute/");
+const esMethodologyHref = withBase("es/methodology/");
+const esContributeHref = withBase("es/contribute/");
 const currentPath = Astro.url.pathname;
-const reportsActive = currentPath === homeHref || currentPath === "/" || currentPath.includes("/reports");
+const reportsActive = !isSpanish && (currentPath === homeHref || currentPath === "/" || currentPath.includes("/reports"));
 const methodologyActive = currentPath.includes("/methodology");
 const contributeActive = currentPath.includes("/contribute");
 const canonical = Astro.site
   ? new URL(Astro.url.pathname, Astro.site).href
   : Astro.url.pathname;
+
+let alternateHref: string | undefined;
+if (currentPath.includes("/es/contribute")) {
+  alternateHref = contributeHref;
+} else if (currentPath.includes("/es/methodology")) {
+  alternateHref = methodologyHref;
+} else if (currentPath.includes("/contribute")) {
+  alternateHref = esContributeHref;
+} else if (currentPath.includes("/methodology")) {
+  alternateHref = esMethodologyHref;
+}
+const alternateLang = isSpanish ? "en" : "es";
+const alternateLabel = isSpanish ? "English" : "Español";
+
+const navReportsLabel = isSpanish ? "Informes (EN)" : "Reports";
+const navContributeHref = isSpanish ? esContributeHref : contributeHref;
+const navMethodologyHref = isSpanish ? esMethodologyHref : methodologyHref;
+const navContributeLabel = isSpanish ? "Contribuir" : "Contribute";
+const navMethodologyLabel = isSpanish ? "Metodología" : "Methodology";
+const brandTagline = isSpanish ? SITE.taglineEs : SITE.tagline;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -42,36 +66,49 @@ const canonical = Astro.site
     <title>{pageTitle}</title>
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main">{isSpanish ? "Saltar al contenido" : "Skip to content"}</a>
     <header class="topbar">
       <div class="container topbar-inner">
-        <a class="brand" href={homeHref} aria-label={`${SITE.name} home`}>
+        <a class="brand" href={homeHref} aria-label={`${SITE.name} ${isSpanish ? "inicio" : "home"}`}>
           <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="brand-name">{SITE.name}</span>
-          <span class="brand-tag">{SITE.tagline}</span>
+          <span class="brand-tag">{brandTagline}</span>
         </a>
-        <nav class="nav" aria-label="Main">
+        <nav class="nav" aria-label={isSpanish ? "Principal" : "Main"}>
           <a
             href={homeHref}
             class:list={["nav-link", { active: reportsActive }]}
             aria-current={reportsActive ? "page" : undefined}
           >
-            Reports
+            {navReportsLabel}
           </a>
           <a
-            href={contributeHref}
+            href={navContributeHref}
             class:list={["nav-link", { active: contributeActive }]}
             aria-current={contributeActive ? "page" : undefined}
           >
-            Contribute
+            {navContributeLabel}
           </a>
           <a
-            href={methodologyHref}
+            href={navMethodologyHref}
             class:list={["nav-link", { active: methodologyActive }]}
             aria-current={methodologyActive ? "page" : undefined}
           >
-            Methodology
+            {navMethodologyLabel}
           </a>
+          {
+            alternateHref && (
+              <a
+                href={alternateHref}
+                class="nav-link lang-switch"
+                hreflang={alternateLang}
+                lang={alternateLang}
+                title={isSpanish ? "Switch to English" : "Cambiar a español"}
+              >
+                {alternateLabel}
+              </a>
+            )
+          }
           <a href={SITE.repoUrl} class="nav-link nav-github" rel="noopener">GitHub ↗</a>
         </nav>
       </div>
@@ -83,14 +120,28 @@ const canonical = Astro.site
       <div class="container footer-inner">
         <span class="footer-brand">
           <span class="brand-mark brand-mark-small" aria-hidden="true"><i></i><i></i><i></i></span>
-          Code {SITE.codeLicense} · data {SITE.dataLicense} · no tracking, no accounts.
+          {
+            isSpanish
+              ? `Código ${SITE.codeLicense} · datos ${SITE.dataLicense} · sin rastreo ni cuentas.`
+              : `Code ${SITE.codeLicense} · data ${SITE.dataLicense} · no tracking, no accounts.`
+          }
         </span>
         <span class="footer-links">
-          <a href={contributeHref}>Contribute</a>
+          <a href={navContributeHref}>{navContributeLabel}</a>
           <span aria-hidden="true">·</span>
-          <a href={methodologyHref}>Methodology</a>
+          <a href={navMethodologyHref}>{navMethodologyLabel}</a>
           <span aria-hidden="true">·</span>
           <a href={SITE.repoUrl} rel="noopener">GitHub</a>
+          {
+            alternateHref && (
+              <>
+                <span aria-hidden="true">·</span>
+                <a href={alternateHref} hreflang={alternateLang} lang={alternateLang}>
+                  {alternateLabel}
+                </a>
+              </>
+            )
+          }
         </span>
       </div>
     </footer>

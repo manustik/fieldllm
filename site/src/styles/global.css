@@ -380,6 +380,18 @@ main.container {
   background: var(--surface);
 }
 
+.lang-switch {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 999px;
+}
+
+.lang-switch:hover {
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+
 .footer {
   border-top: 1px solid var(--border);
   color: var(--muted);

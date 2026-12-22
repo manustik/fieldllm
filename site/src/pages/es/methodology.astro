@@ -1,0 +1,252 @@
+---
+import Base from "../../layouts/Base.astro";
+import { SITE } from "../../lib/site";
+import { withBase } from "../../lib/url";
+import { PROFILES, PROFILE_IDS, THRESHOLDS, type ProfileId } from "fieldllm-core";
+
+const profileDescriptionsEs: Record<ProfileId, string> = {
+  "short-chat":
+    "Prompt de ~256 tokens con hasta 128 tokens de salida. Responde: ¿se siente fluido el chat diario?",
+  "long-context":
+    "Prompt de ~8.192 tokens con hasta 64 tokens de salida. Responde: ¿es viable el uso con contexto largo para RAG o agentes de código, o se hunde el prefill?",
+};
+
+const verdictRows = [
+  {
+    profile: "Short chat",
+    metric: "Decode (tok/s)",
+    smooth: `= ${THRESHOLDS.shortChat.decode.smooth}`,
+    usable: `= ${THRESHOLDS.shortChat.decode.usable}`,
+    sluggish: `= ${THRESHOLDS.shortChat.decode.sluggish}`,
+    bad: `< ${THRESHOLDS.shortChat.decode.sluggish}`,
+  },
+  {
+    profile: "Long context (8k)",
+    metric: "Prefill (tok/s)",
+    smooth: `= ${THRESHOLDS.longContext.prefill.smooth}`,
+    usable: `= ${THRESHOLDS.longContext.prefill.usable}`,
+    sluggish: `= ${THRESHOLDS.longContext.prefill.sluggish}`,
+    bad: `< ${THRESHOLDS.longContext.prefill.sluggish}`,
+  },
+  {
+    profile: "Long context (8k)",
+    metric: "Decode (tok/s)",
+    smooth: `= ${THRESHOLDS.longContext.decode.smooth}`,
+    usable: `= ${THRESHOLDS.longContext.decode.usable}`,
+    sluggish: `= ${THRESHOLDS.longContext.decode.sluggish}`,
+    bad: `< ${THRESHOLDS.longContext.decode.sluggish}`,
+  },
+];
+---
+
+<Base
+  lang="es"
+  title="Metodología"
+  description="Cómo mide fieldllm los workloads de LLM locales, cómo se derivan los veredictos, qué se recoge y cuáles son las limitaciones."
+>
+  <article class="prose">
+    <p class="eyebrow">Metodología</p>
+    <h1>Cómo mide fieldllm</h1>
+    <p class="lead">
+      fieldllm no es una clasificación de calidad de modelos ni una puntuación compuesta única. Es un
+      conjunto de datos público de mediciones reproducibles que responde a una pregunta más concreta
+      y práctica: <em>¿este modelo funciona bien en esta máquina para este tipo de carga de trabajo?</em>
+    </p>
+
+    <div class="callout">
+      <p>
+        Un informe es un conjunto de mediciones en bruto más contexto suficiente para interpretarlas:
+        hardware, runtime y versión, modelo y cuantización, ajustes y números por ejecución. Los
+        veredictos se derivan de las mediciones en el momento de mostrarlas, de modo que los umbrales
+        pueden evolucionar sin reescribir el historial.
+      </p>
+    </div>
+
+    <h2>Perfiles de carga</h2>
+    <p>
+      Cada informe ejecuta uno o más perfiles. El prompt es texto sintético de relleno del mismo
+      tamaño y forma, más una instrucción al final que pide una lista numerada larga; el modelo tiene
+      que atender todo el contexto para responder. Cada ejecución usa un prompt nuevo con un nonce de
+      sesión único y un marcador de variante en sus tokens iniciales: runtimes como Ollama cachean el
+      procesamiento del prompt cuando son idénticos, así que sin romper la caché las repeticiones
+      posteriores (e incluso sesiones posteriores) informarían un TTFT irrealmente bajo y un prefill
+      inflado.
+    </p>
+    <ul>
+      {
+        PROFILE_IDS.map((id) => (
+          <li>
+            <strong>{PROFILES[id].label}</strong> (<code>{PROFILES[id].id}</code>) -{" "}
+            {profileDescriptionsEs[id]} Objetivo ~{PROFILES[id].targetPromptTokens} tokens de prompt,
+            hasta {PROFILES[id].maxOutputTokens} tokens de salida,{" "}
+            {PROFILES[id].defaultRepeats === 1
+              ? "1 ejecución por defecto"
+              : `${PROFILES[id].defaultRepeats} ejecuciones por defecto`}
+            .
+          </li>
+        ))
+      }
+    </ul>
+
+    <h2>Métricas</h2>
+    <ul>
+      <li>
+        <strong>TTFT (tiempo hasta el primer token)</strong> - tiempo real desde el envío de la
+        petición hasta el primer delta de contenido o razonamiento no vacío en la respuesta en
+        streaming.
+      </li>
+      <li>
+        <strong>Total</strong> - tiempo real hasta que termina el stream, incluyendo el TTFT.
+      </li>
+      <li>
+        <strong>Prefill (tok/s)</strong> - tokens de prompt divididos por TTFT. Es una tasa de{" "}
+        <em>prefill efectiva</em>: incluye cola, tokenización y sobrecarga de red, no solo cómputo
+        puro.
+      </li>
+      <li>
+        <strong>Decode (tok/s)</strong> - (tokens de salida - 1) ÷ (total - TTFT). Mide la velocidad
+        a la que aparecen los tokens después del primero.
+      </li>
+      <li>
+        <strong>Conteo de tokens</strong> - se toma del objeto <code>usage</code> de la API cuando el
+        runtime lo informa (<code>usageSource: "api"</code>). Cuando un runtime omite usage, la CLI
+        recurre a estimaciones y marca la ejecución como <code>usageSource: "estimated"</code>.
+      </li>
+      <li>
+        <strong>Resúmenes</strong> - medianas de las ejecuciones correctas de un perfil. Las
+        ejecuciones fallidas se conservan en el informe pero quedan excluidas de las medianas.
+      </li>
+    </ul>
+
+    <h2>Veredictos</h2>
+    <p>
+      Los veredictos son intencionadamente gruesos y basados en reglas. Para <strong>Short chat</strong>,
+      solo la velocidad de decode determina el veredicto. Para <strong>Long context</strong>, el
+      veredicto es el peor entre el de prefill y el de decode: un prefill rápido no puede rescatar un
+      decode inutilizable, y un prefill lento hace impráctico un prompt de 8k tokens aunque el decode
+      sea rápido.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Perfil</th>
+            <th>Métrica</th>
+            <th>Smooth</th>
+            <th>Usable</th>
+            <th>Sluggish</th>
+            <th>Not recommended</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            verdictRows.map((row) => (
+              <tr>
+                <td>{row.profile}</td>
+                <td>{row.metric}</td>
+                <td>{row.smooth}</td>
+                <td>{row.usable}</td>
+                <td>{row.sluggish}</td>
+                <td>{row.bad}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">
+      Cuando falta una métrica necesaria (por ejemplo, la velocidad de decode de un proxy sin
+      streaming), el veredicto recurre a las métricas que sí se midieron o no muestra veredicto.
+    </p>
+
+    <h2>Reproducir un informe</h2>
+    <pre><code>npm install -g fieldllm
+fieldllm detect
+fieldllm bench --model llama3.2:3b --reporter your-handle</code></pre>
+    <p>
+      La CLI sondea runtimes locales en sus endpoints por defecto compatibles con OpenAI (Ollama en
+      <code>127.0.0.1:11434</code>, LM Studio en <code>:1234</code>, llama.cpp server en{" "}
+      <code>:8080</code> y vLLM en <code>:8000</code>). Usa <code>--base-url</code> para cualquier
+      otro endpoint compatible con OpenAI. El modelo se calienta con una petición sin cronometrar
+      antes de empezar las mediciones, salvo que se pase <code>--skip-warmup</code>.
+    </p>
+    <p>
+      Las recetas de configuración para la longitud de contexto de Ollama, LM Studio, llama.cpp
+      server y vLLM están en la{" "}
+      <a href="https://github.com/manustik/fieldllm/blob/main/docs/runtimes.md">guía de runtimes del repositorio</a>{" "}
+      (en inglés por ahora).
+    </p>
+
+    <h2>Qué se recoge (y qué no)</h2>
+    <p>
+      Un informe contiene: nombre y versión del sistema operativo, arquitectura y modelo de CPU,
+      número de núcleos lógicos, RAM, nombres de GPU con VRAM/driver/backend opcionales, nombre y
+      versión del runtime, id y metadatos del modelo, ajustes de los perfiles, métricas crudas por
+      ejecución, un handle opcional de quien reporta y notas opcionales. No se recoge hostname,
+      usuario, dirección IP, prompts, salidas del modelo, claves de API ni archivos. Los informes son
+      archivos JSON públicos del repositorio.
+    </p>
+
+    <h2>Limitaciones conocidas</h2>
+    <ul>
+      <li>
+        <strong>Prompts sintéticos.</strong> Los perfiles usan texto de relleno determinista en lugar
+        de chat real, RAG o tareas de repositorio, por lo que son comparables entre máquinas pero no
+        sirven como proxy de la calidad de respuesta ni del uso agéntico con herramientas.
+      </li>
+      <li>
+        <strong>Tamaños de prompt aproximados.</strong> Los objetivos de tokens de prompt son
+        aproximados y dependen del tokenizador del modelo; lo que se registra son los tokens de prompt
+        reales que informa el runtime.
+      </li>
+      <li>
+        <strong>Variación en una misma máquina.</strong> Temperaturas, carga de fondo, límites de
+        potencia, drivers y ajustes por defecto del runtime pueden mover los números. Los perfiles
+        cortos usan 3 ejecuciones por defecto e informan medianas; el contexto largo usa 1 ejecución
+        por defecto y es más sensible al ruido.
+      </li>
+      <li>
+        <strong>Los ajustes del runtime varían.</strong> Los informes capturan el nombre/versión del
+        runtime y los ajustes del perfil de la CLI, pero no todas las opciones del servidor (tamaño de
+        contexto, flash attention, flags de offload). Usa <code>notes</code> para registrar flags
+        importantes y trata las comparaciones entre runtimes como orientativas salvo que los ajustes
+        coincidan.
+      </li>
+      <li>
+        <strong>Límites de ventana de contexto.</strong> Ollama y algunos servidores usan por defecto
+        una ventana de contexto menor que 8k tokens, lo que puede truncar el prompt de{" "}
+        <code>long-context</code>. Súbela primero (por ejemplo{" "}
+        <code>OLLAMA_CONTEXT_LENGTH=8192</code>) y regístrala en <code>notes</code>. La CLI imprime un
+        aviso cuando los tokens de prompt informados caen muy por debajo del objetivo del perfil, lo
+        que normalmente significa que el runtime truncó el prompt.
+      </li>
+      <li>
+        <strong>Uso estimado.</strong> Las ejecuciones marcadas como <code>estimated</code> usan
+        conteos de tokens heurísticos y deben leerse con más cautela que las ejecuciones{" "}
+        <code>api</code>.
+      </li>
+      <li>
+        <strong>Datos de ejemplo.</strong> Los archivos de <code>data/examples/</code> son sintéticos,
+        están marcados con <code>source: "example"</code> y nunca se incluyen en el conjunto de datos
+        de la web.
+      </li>
+    </ul>
+
+    <h2>Contribuir y revisión</h2>
+    <p>
+      Ejecuta <code>fieldllm bench</code> y después <code>fieldllm submit &lt;report.json&gt;</code> para
+      validar el informe y abrir una pull request (o copia el archivo a{" "}
+      <code>data/reports/&lt;id&gt;.json</code> y abre una PR manualmente). No edites las mediciones a
+      mano. Cada PR necesita la CI en verde y la aprobación del maintainer (<code>@manustik</code>)
+      antes de hacer squash merge; consulta la <a href={withBase("es/contribute/")}>página de
+      contribución</a> y la <a href={SITE.securityUrl} rel="noopener">política de seguridad</a> para
+      saber cómo se protegen los cambios, las Actions y las publicaciones en npm.
+    </p>
+    <p>
+      El código tiene licencia {SITE.codeLicense}; el conjunto de datos de <code>data/</code> se
+      publica bajo {SITE.dataLicense}. El código fuente está en{" "}
+      <a href={SITE.repoUrl} rel="noopener">GitHub</a> y la CLI en{" "}
+      <a href={SITE.npmUrl} rel="noopener">npm</a>.
+    </p>
+  </article>
+</Base>

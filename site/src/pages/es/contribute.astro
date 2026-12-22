@@ -1,0 +1,146 @@
+---
+import Base from "../../layouts/Base.astro";
+import { SITE } from "../../lib/site";
+---
+
+<Base
+  lang="es"
+  title="Contribuir"
+  description="Añade tu máquina al conjunto de datos abierto de fieldllm con un comando, o ayuda con código, documentación, traducciones y revisiones; no hace falta GPU."
+>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Contribuir</p>
+      <h1>Añade tu máquina al conjunto de datos.</h1>
+      <p class="lead">
+        ¿No tienes GPU? No pasa nada. fieldllm está diseñado para que una sola ejecución de benchmark
+        sea una contribución real, y hay muchas formas de ayudar sin ejecutar siquiera un modelo.
+      </p>
+      <div class="hero-actions">
+        <a class="button primary" href={SITE.goodFirstIssuesUrl} rel="noopener">Explorar good first issues</a>
+        <a class="button" href={SITE.contributingUrl} rel="noopener">Leer la guía de contribución</a>
+      </div>
+    </div>
+    <div class="command-card">
+      <div class="command-title">Comparte un informe de campo en 3 comandos</div>
+      <pre><code>npm install -g fieldllm
+fieldllm bench
+fieldllm submit &lt;id&gt;.json</code></pre>
+      <p class="command-note">
+        <code>submit</code> necesita la CLI de GitHub autenticada (<code>gh auth login</code>). Hace fork
+        del repositorio si es necesario, sube <code>data/reports/&lt;id&gt;.json</code> y abre la pull
+        request por ti; no hace falta clonar el repositorio ni usar git.
+      </p>
+    </div>
+  </section>
+
+  <section class="steps" aria-label="Cómo funciona contribuir">
+    <article class="step">
+      <span class="step-num">1</span>
+      <h3>Mide en tu máquina</h3>
+      <p>
+        <code>fieldllm bench</code> ejecuta <code>short-chat</code> y <code>long-context</code> contra
+        tu runtime local y escribe un informe reproducible <code>&lt;id&gt;.json</code> con TTFT,
+        prefill, decode y cada ejecución en bruto.
+      </p>
+    </article>
+    <article class="step">
+      <span class="step-num">2</span>
+      <h3>Abre una pull request</h3>
+      <p>
+        <code>fieldllm submit &lt;id&gt;.json</code> valida el informe en local, crea una rama
+        <code>report/&lt;id&gt;</code> en tu fork y abre una PR con una tabla resumen. Usa
+        <code>--dry-run</code> para previsualizarla antes.
+      </p>
+    </article>
+    <article class="step">
+      <span class="step-num">3</span>
+      <h3>CI y revisión del maintainer</h3>
+      <p>
+        La CI valida el esquema, la semántica y las guardas de seguridad de publicación. El maintainer
+        (<code>@manustik</code>) revisa y aprueba cada PR antes del squash merge; después la web incluye
+        tu máquina.
+      </p>
+    </article>
+  </section>
+
+  <section class="panel" aria-label="Formas de ayudar">
+    <h2>Formas de ayudar, con o sin GPU</h2>
+    <div class="feature-grid feature-grid-tight">
+      <article class="feature">
+        <h3>Envía un informe de campo</h3>
+        <p>
+          Una GPU, un Mac, una Steam Deck o una CPU antigua cuentan. Las mediciones reales con
+          procedencia son el núcleo del conjunto de datos.
+        </p>
+        <a href="https://github.com/manustik/fieldllm/blob/main/CONTRIBUTING.md#submitting-a-field-report-5-minute-version" rel="noopener">Guía de 5 minutos →</a>
+      </article>
+      <article class="feature">
+        <h3>Elige una good first issue</h3>
+        <p>
+          Tareas acotadas en la CLI, la web, la documentación y la CI, etiquetadas
+          <code>good first issue</code> y con criterios de aceptación claros.
+        </p>
+        <a href={SITE.goodFirstIssuesUrl} rel="noopener">Explorar issues →</a>
+      </article>
+      <article class="feature">
+        <h3>Documentación y traducciones</h3>
+        <p>
+          Las traducciones al español de la web y las guías, los tutoriales de runtimes (Ollama,
+          LM Studio, llama.cpp, vLLM) y las aclaraciones de metodología son muy bienvenidos.
+        </p>
+        <a href={SITE.issuesUrl} rel="noopener">Buscar una issue de documentación →</a>
+      </article>
+      <article class="feature">
+        <h3>Construye la CLI y la web</h3>
+        <p>
+          Nuevos perfiles de carga, más metadatos de runtimes, exportación JSON/CSV, páginas de
+          estimación y mejoras de accesibilidad. Abre una issue o discusión antes de un cambio grande.
+        </p>
+        <a href={SITE.contributingUrl} rel="noopener">Configuración de desarrollo →</a>
+      </article>
+      <article class="feature">
+        <h3>Comparte y debate</h3>
+        <p>
+          Comparte tus informes, propón cambios de metodología o ayuda a otras personas a interpretar
+          los números en las GitHub Discussions.
+        </p>
+        <a href={SITE.discussionsUrl} rel="noopener">Abrir Discussions →</a>
+      </article>
+      <article class="feature">
+        <h3>Informa de problemas de seguridad en privado</h3>
+        <p>
+          Nunca publiques vulnerabilidades en una issue pública. Usa el aviso privado de
+          vulnerabilidades de GitHub tal como se describe en la política de seguridad.
+        </p>
+        <a href={SITE.securityUrl} rel="noopener">Leer SECURITY.md →</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Cómo se protege tu contribución">
+    <h2>Cómo se protege tu contribución</h2>
+    <ul class="prose-list">
+      <li>
+        <strong><code>main</code> está protegida.</strong> Cada cambio entra mediante una pull request
+        con la CI en verde, la aprobación del code owner <code>@manustik</code>, conversaciones
+        resueltas, rama actualizada e historial lineal. Los force-push y el borrado de ramas están
+        bloqueados; solo se permite squash merge.
+      </li>
+      <li>
+        <strong>Las personas contribuyentes trabajan desde forks.</strong> Los workflows de PRs desde
+        forks requieren la aprobación del maintainer, nunca reciben secretos del repositorio y se
+        ejecutan con tokens de solo lectura.
+      </li>
+      <li>
+        <strong>Las publicaciones en npm son inertes y se revisan.</strong> Sin scripts de instalación
+        ni lifecycle, dependencias de runtime en una allowlist, tarballs limitados a
+        <code>dist/</code> y publicación manual solo por el maintainer con 2FA.
+      </li>
+    </ul>
+    <p>
+      Al participar aceptas el <a href={SITE.codeOfConductUrl} rel="noopener">Código de Conducta</a>.
+      Las preguntas son bienvenidas en <a href={SITE.discussionsUrl} rel="noopener">Discussions</a>.
+    </p>
+  </section>
+</Base>
