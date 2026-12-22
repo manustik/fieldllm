@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Added
 
+- CLI: runtime version detection now also reads vLLM `/version` (plain text or JSON) and llama.cpp server `/props` (`build_info`, with version fallbacks), alongside Ollama `/api/version`; `detect`, `bench` and `sweep` reports record the detected version. Best-effort lookups ignore missing, malformed, HTML or oversized responses; covered by mocked-server tests.
 - Site: Spanish versions of the Contribute and Methodology pages at `/es/contribute/` and `/es/methodology/`, with a language switch in the header and footer, localized navigation/footer copy and base-aware links. Thresholds and profile names still come from `fieldllm-core` so numbers stay identical to the English pages; English pages are unchanged. Closes #7.
 - Docs: added [`docs/runtimes.md`](docs/runtimes.md) with copy-paste recipes for Ollama (`OLLAMA_CONTEXT_LENGTH` / `num_ctx`), LM Studio, llama.cpp server and vLLM, plus common pitfalls (context truncation, model selection, ports, `stream_options` fallback); linked from both READMEs, the CLI README and the methodology page. Closes #11.
 - CLI: LM Studio reports now read model metadata from the runtime's native `GET /api/v0/models` endpoint (`arch` as `family`, `quantization`), falling back to model-id inference when the endpoint is missing, unreachable, malformed or does not list the model. Shared `fetchRuntimeModelMeta`/`mergeModelMeta` helpers cover `bench` and `sweep`; closes #8.
