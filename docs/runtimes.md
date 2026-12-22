@@ -74,7 +74,7 @@ llama-server \
   -c 16384
 ```
 
-The default OpenAI-compatible endpoint is `http://127.0.0.1:8080/v1`. Ask `/v1/models` (or the server startup output) for the model id, then benchmark:
+The default OpenAI-compatible endpoint is `http://127.0.0.1:8080/v1`. `fieldllm` reads the server build from `/props` (`build_info`) when available. Ask `/v1/models` (or the server startup output) for the model id, then benchmark:
 
 ```bash
 fieldllm bench --runtime llama-cpp --model <model-id> --notes "llama-server -c 16384, <build/version>"
@@ -90,7 +90,7 @@ Start vLLM's OpenAI-compatible server and make sure the model's maximum context 
 vllm serve <model> --host 127.0.0.1 --port 8000 --max-model-len 16384
 ```
 
-The default endpoint is `http://127.0.0.1:8000/v1`. Use the served model name from `/v1/models`:
+The default endpoint is `http://127.0.0.1:8000/v1`. `fieldllm` reads the vLLM version from `/version` when available. Use the served model name from `/v1/models`:
 
 ```bash
 fieldllm bench --runtime vllm --model <model-id> --notes "vLLM <version>, --max-model-len 16384"

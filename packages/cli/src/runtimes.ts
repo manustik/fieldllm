@@ -49,15 +49,78 @@ async function listModels(baseUrl: string, timeoutMs: number): Promise<string[] 
     .filter((id): id is string => typeof id === "string" && id.length > 0);
 }
 
-async function fetchOllamaVersion(baseUrl: string): Promise<string | null> {
-  let origin: string;
+function parseVersionPayload(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("{")) {
+    try {
+      const data = JSON.parse(trimmed) as Record<string, unknown>;
+      for (const key of ["version", "server_version", "build_info"]) {
+        const value = data[key];
+        if (typeof value === "string" && value.trim()) return value.trim();
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+  if (trimmed.length > 120 || /[<>\r\n]/.test(trimmed)) return null;
+  return trimmed;
+}
+
+async function fetchText(url: string, timeoutMs: number): Promise<string | null> {
   try {
-    origin = new URL(baseUrl).origin;
+    const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    if (!response.ok) return null;
+    return await response.text();
   } catch {
     return null;
   }
+}
+
+function runtimeOrigin(baseUrl: string): string | null {
+  try {
+    return new URL(baseUrl).origin;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchOllamaVersion(baseUrl: string): Promise<string | null> {
+  const origin = runtimeOrigin(baseUrl);
+  if (!origin) return null;
   const data = await fetchJson<{ version?: unknown }>(`${origin}/api/version`, 1500);
   return typeof data?.version === "string" ? data.version : null;
+}
+
+async function fetchVllmVersion(baseUrl: string): Promise<string | null> {
+  const origin = runtimeOrigin(baseUrl);
+  if (!origin) return null;
+  const text = await fetchText(`${origin}/version`, 1500);
+  return text === null ? null : parseVersionPayload(text);
+}
+
+async function fetchLlamaCppVersion(baseUrl: string): Promise<string | null> {
+  const origin = runtimeOrigin(baseUrl);
+  if (!origin) return null;
+  const data = await fetchJson<Record<string, unknown>>(`${origin}/props`, 1500);
+  if (!data) return null;
+  for (const key of ["build_info", "version", "server_version"]) {
+    const value = data[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return null;
+}
+
+/** Best-effort native runtime version lookup for runtimes with a documented endpoint. */
+export async function fetchRuntimeVersion(
+  name: RuntimeName,
+  baseUrl: string,
+): Promise<string | null> {
+  if (name === "ollama") return fetchOllamaVersion(baseUrl);
+  if (name === "vllm") return fetchVllmVersion(baseUrl);
+  if (name === "llama-cpp") return fetchLlamaCppVersion(baseUrl);
+  return null;
 }
 
 export async function probeRuntime(
@@ -68,7 +131,7 @@ export async function probeRuntime(
   const normalized = normalizeBaseUrl(baseUrl);
   const models = await listModels(normalized, Math.max(timeoutMs, 1200));
   if (models === null) return null;
-  const version = name === "ollama" ? await fetchOllamaVersion(normalized) : null;
+  const version = await fetchRuntimeVersion(name, normalized);
   return { name, baseUrl: normalized, version, models };
 }
 
