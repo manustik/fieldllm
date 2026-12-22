@@ -63,6 +63,12 @@ const brandTagline = isSpanish ? SITE.taglineEs : SITE.tagline;
     <meta name="theme-color" content="#070b14" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)" />
     <link rel="icon" type="image/svg+xml" href={withBase("favicon.svg")} />
+    <link
+      rel="alternate"
+      type="application/atom+xml"
+      title="fieldllm field reports"
+      href={withBase("feed.xml")}
+    />
     <title>{pageTitle}</title>
   </head>
   <body>
@@ -132,6 +138,8 @@ const brandTagline = isSpanish ? SITE.taglineEs : SITE.tagline;
           <a href={navMethodologyHref}>{navMethodologyLabel}</a>
           <span aria-hidden="true">·</span>
           <a href={SITE.repoUrl} rel="noopener">GitHub</a>
+          <span aria-hidden="true">·</span>
+          <a href={withBase("feed.xml")}>Atom</a>
           {
             alternateHref && (
               <>

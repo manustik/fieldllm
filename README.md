@@ -142,7 +142,7 @@ See [docs/runtimes.md](docs/runtimes.md) for copy-paste setup recipes for Ollama
 
 A report contains: OS name/version, CPU architecture/model, logical cores, RAM, GPU name(s) with optional VRAM/driver/backend, runtime name and version, model id and metadata, profile settings, raw per-run metrics, an optional reporter handle and optional notes.
 
-It does **not** contain: hostname, username, IP address, prompts, model outputs, API keys or files. Reports are plain JSON files reviewed in Git and published under CC BY 4.0. The site also publishes the full validated dataset as static JSON at [`/reports.json`](https://manustik.github.io/fieldllm/reports.json) and can export the currently filtered table view as CSV or JSON.
+It does **not** contain: hostname, username, IP address, prompts, model outputs, API keys or files. Reports are plain JSON files reviewed in Git and published under CC BY 4.0. The site also publishes the full validated dataset as static JSON at [`/reports.json`](https://manustik.github.io/fieldllm/reports.json), an Atom feed of the latest reports at [`/feed.xml`](https://manustik.github.io/fieldllm/feed.xml), and can export the currently filtered table view as CSV or JSON.
 
 ## Contributing
 
