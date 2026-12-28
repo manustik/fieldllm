@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Security
+
+- Updated transitive site-build dependencies via pnpm overrides (`css-select@7.0.0`, `css-what@8.1.0`, `domhandler@6.0.1`, `domutils@4.1.2`, `nth-check@3.0.1`) to clear the Dependabot/npm audit advisories (domutils/css-what; 2 high + 7 moderate). `pnpm audit` reports no known vulnerabilities and the site still builds and tests pass.
+
 ### Added
 
 - CLI: `fieldllm export [paths...] [--format csv|jsonl] [--out <file>]` flattens report files and directories offline into CSV (default) or JSON Lines, reusing the shared `fieldllm-core` export records, RFC 4180 quoting and spreadsheet-formula-injection protection. Outputs to stdout by default or writes a file with `--out` (creating parent directories); with no paths it exports `data/reports`. Covered by CLI and core tests; documented in both READMEs and the CLI README.

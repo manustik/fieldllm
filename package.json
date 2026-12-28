@@ -18,5 +18,14 @@
     "check": "pnpm build && pnpm verify:publish-safety && pnpm test && pnpm validate:data && pnpm validate:examples",
     "dev:site": "pnpm --filter @fieldllm/site dev",
     "build:site": "pnpm --filter @fieldllm/site build"
+  },
+  "pnpm": {
+    "overrides": {
+      "css-select": "7.0.0",
+      "css-what": "8.1.0",
+      "domhandler": "6.0.1",
+      "domutils": "4.1.2",
+      "nth-check": "3.0.1"
+    }
   }
 }
