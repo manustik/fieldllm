@@ -46,6 +46,7 @@ import {
 import { DEFAULT_SUBMIT_REPO, submitReportFile } from "./submit.js";
 import { runSweep } from "./sweep.js";
 import { buildExportOutput, parseExportFormat } from "./export.js";
+import { runDoctor } from "./doctor.js";
 import { validatePaths } from "./validate.js";
 
 const BOOLEAN_FLAGS = new Set([
@@ -134,6 +135,10 @@ function helpText(): string {
 Usage:
   fieldllm detect [--json]
       Show detected hardware and reachable local runtimes.
+
+  fieldllm doctor [--json] [--runtime <name>] [--base-url <url>] [--model <id>]
+      Diagnose hardware, local runtime reachability, loaded models and context window.
+      Exits 0 when ready to benchmark, 1 when a runtime/model/context check needs attention.
 
   fieldllm profiles
       List benchmark workload profiles.
@@ -231,6 +236,61 @@ async function cmdDetect(flags: Record<string, string | boolean>): Promise<numbe
     }
   }
   return 0;
+}
+
+async function cmdDoctor(flags: Record<string, string | boolean>): Promise<number> {
+  const report = await runDoctor({
+    runtime: stringFlag(flags, "runtime"),
+    baseUrl: stringFlag(flags, "base-url") ?? stringFlag(flags, "url"),
+    model: stringFlag(flags, "model"),
+  });
+  if (flags.json === true) {
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+    return report.ready ? 0 : 1;
+  }
+  console.log(bold(`Airlock doctor - ${report.ready ? green("ready") : yellow("needs attention")}`));
+  console.log("");
+  console.log(bold("Hardware"));
+  console.log(
+    `  ${report.hardware.os} ${report.hardware.osVersion ?? ""} (${report.hardware.arch}) - ${report.hardware.cpu.model} - ${report.hardware.ramGb} GB RAM`,
+  );
+  console.log(
+    `  GPU: ${
+      report.hardware.gpus.length > 0
+        ? report.hardware.gpus
+            .map((gpu) => `${gpu.name}${gpu.vramGb != null ? ` (${gpu.vramGb} GB)` : ""}`)
+            .join(", ")
+        : "none detected (CPU only)"
+    }`,
+  );
+  console.log("");
+  console.log(bold("Checks"));
+  for (const check of report.checks) {
+    const marker =
+      check.status === "ok" ? green("ok") : check.status === "warn" ? yellow("warn") : red("error");
+    console.log(`  [${marker}] ${check.message}`);
+  }
+  console.log("");
+  console.log(bold("Runtimes"));
+  if (report.runtimes.length === 0) {
+    console.log("  No local runtime answered.");
+  } else {
+    for (const runtime of report.runtimes) {
+      console.log(
+        `  ${runtime.name}${runtime.version ? ` ${runtime.version}` : ""} - ${runtime.baseUrl} (${runtime.models.length} model(s))`,
+      );
+      if (runtime.selectedModel) console.log(dim(`    model: ${runtime.selectedModel}`));
+      if (runtime.contextWindow !== null) {
+        console.log(dim(`    context: ${runtime.contextWindow} tokens (${runtime.contextSource})`));
+      }
+    }
+  }
+  if (report.recommendations.length > 0) {
+    console.log("");
+    console.log(bold("Recommendations"));
+    for (const recommendation of report.recommendations) console.log(`  - ${recommendation}`);
+  }
+  return report.ready ? 0 : 1;
 }
 
 function cmdProfiles(): number {
@@ -695,6 +755,8 @@ async function main(argv: string[]): Promise<number> {
       return 0;
     case "detect":
       return cmdDetect(flags);
+    case "doctor":
+      return cmdDoctor(flags);
     case "profiles":
       return cmdProfiles();
     case "bench":

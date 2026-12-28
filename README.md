@@ -82,6 +82,7 @@ Other commands:
 ```bash
 fieldllm submit <report.json> [--repo <owner/name>] [--dry-run]
 fieldllm compare <report.json|dir> [...] [--markdown|--json]
+fieldllm doctor [--json] [--runtime <name>] [--base-url <url>] [--model <id>]
 fieldllm export [paths...] [--format csv|jsonl] [--out <file>]
 fieldllm sweep --models llama3.2:1b,llama3.2:3b --out reports/
 fieldllm validate data/reports --field-only
@@ -90,7 +91,17 @@ fieldllm schema --out schema.json
 fieldllm --help
 ```
 
-### Compare and sweep
+### Doctor
+
+```bash
+fieldllm doctor                    # diagnose hardware, runtimes, models and context window
+fieldllm doctor --json             # machine-readable report
+fieldllm doctor --runtime llama-cpp --model llama3.2:3b
+```
+
+`doctor` checks hardware, probes reachable local runtimes (or explicit `--runtime`/`--base-url`), lists loaded models, looks up model metadata and tries to read the runtime context window (llama.cpp `/props`, Ollama `/api/ps` or `OLLAMA_CONTEXT_LENGTH`, LM Studio `/api/v0/models`, OpenAI `/v1/models` where exposed). It warns when no runtime/model is available or when the context window looks too small for the ~8k `long-context` prompt, prints actionable recommendations, and exits `0` only when ready to benchmark (`--json` prints the same diagnostics as structured data).
+
+## Compare and sweep
 
 Compare local reports side by side — verdict per profile, TTFT, prefill, decode, hardware, model and runtime — without touching the network:
 

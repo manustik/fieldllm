@@ -21,6 +21,7 @@ Requires Node.js 20+ and a local runtime exposing OpenAI-compatible `/v1/models`
 
 ```bash
 fieldllm detect      # detected hardware + reachable local runtimes
+fieldllm doctor      # diagnose hardware, runtime, model and context window
 fieldllm bench       # measure the loaded model and write <id>.json
 fieldllm submit <id>.json   # validate the report and open a pull request (uses GitHub CLI gh)
 fieldllm compare reports/*.json   # compare reports side by side (--markdown / --json)
