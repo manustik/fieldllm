@@ -1,0 +1,480 @@
+---
+import Base from "../../layouts/Base.astro";
+import { SITE } from "../../lib/site";
+import { withBase } from "../../lib/url";
+import { loadReports } from "../../lib/reports";
+import { verdictForProfile, type ProfileResult, type Report, type Verdict } from "fieldllm-core";
+import { buildExportRecord, type ExportRecord } from "fieldllm-core/export";
+import {
+  formatDateEs,
+  formatMs,
+  formatPrefill,
+  formatTokPerSec,
+  gpuLabelEs,
+  verdictLabelEs,
+} from "../../lib/format";
+
+const reports = loadReports();
+
+interface Row {
+  report: Report;
+  device: string;
+  search: string;
+  short: ProfileResult | undefined;
+  long: ProfileResult | undefined;
+  shortVerdict: Verdict | null;
+  longVerdict: Verdict | null;
+}
+
+const rows: Row[] = reports.map((report) => {
+  const short = report.profiles.find((profileResult) => profileResult.profile === "short-chat");
+  const long = report.profiles.find((profileResult) => profileResult.profile === "long-context");
+  const device = gpuLabelEs(report);
+  const search = [
+    device,
+    report.hardware.cpu.model,
+    report.model.id,
+    report.model.family ?? "",
+    report.model.quantization ?? "",
+    report.runtime.name,
+    report.reporter ?? "",
+  ]
+    .join(" ")
+    .toLowerCase();
+  return {
+    report,
+    device,
+    search,
+    short,
+    long,
+    shortVerdict: short ? verdictForProfile(short) : null,
+    longVerdict: long ? verdictForProfile(long) : null,
+  };
+});
+
+const exportRecords: ExportRecord[] = rows.map(({ report }) => buildExportRecord(report));
+
+const runtimeOptions = [...new Set(reports.map((report) => report.runtime.name))].sort();
+const deviceCount = new Set(reports.map((report) => gpuLabelEs(report))).size;
+const modelCount = new Set(reports.map((report) => report.model.id)).size;
+
+const verdictFilters = [
+  { value: "smooth", label: "Fluido" },
+  { value: "usable", label: "Usable" },
+  { value: "sluggish", label: "Lento" },
+  { value: "not-recommended", label: "No recomendado" },
+];
+---
+
+<Base
+  lang="es"
+  title="Informes de campo"
+  description="Benchmarks abiertos y basados en cargas para LLMs locales: ¿funciona bien este modelo en tu hardware?"
+>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Datos abiertos · gestionados por la comunidad · sin cuentas</p>
+      <h1>¿Funcionará este LLM <em>bien</em> en tu hardware?</h1>
+      <p class="lead">
+        {SITE.descriptionEs} fieldllm responde con informes de campo medidos en máquinas reales: chat
+        corto, contexto largo, prefill y decode — sin una puntuación compuesta que oculte los compromisos.
+      </p>
+      <div class="hero-actions">
+        <a class="button primary" href={SITE.repoUrl} rel="noopener">Ver en GitHub</a>
+        <a class="button" href={withBase("es/methodology/")}>Cómo funciona</a>
+      </div>
+    </div>
+    <div class="command-card" aria-label="Comandos de inicio rápido">
+      <div class="terminal-bar">
+        <span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="terminal-title">inicio rápido</span>
+        <button
+          type="button"
+          class="copy-button"
+          id="copy-quickstart"
+          aria-label="Copiar comandos de inicio rápido"
+        >
+          Copiar
+        </button>
+      </div>
+      <pre><code id="quickstart-code">npm install -g fieldllm
+fieldllm detect
+fieldllm bench
+fieldllm submit &lt;id&gt;.json</code></pre>
+      <p class="command-note">
+        Funciona con Ollama, LM Studio, llama.cpp server y cualquier endpoint compatible con OpenAI.
+        Alrededor de un minuto en GPU; más en CPU.
+      </p>
+    </div>
+  </section>
+
+  {
+    reports.length > 0 && (
+      <section class="stats" aria-label="Resumen del conjunto de datos">
+        <div class="stat">
+          <span class="stat-value">{reports.length}</span>
+          <span class="stat-label">informes de campo</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value">{deviceCount}</span>
+          <span class="stat-label">dispositivos</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value">{modelCount}</span>
+          <span class="stat-label">modelos</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value">{runtimeOptions.length}</span>
+          <span class="stat-label">runtimes</span>
+        </div>
+      </section>
+    )
+  }
+
+  <section id="reports">
+    <div class="section-head">
+      <h2>Informes de campo</h2>
+      {
+        rows.length > 0 ? (
+          <p class="section-sub">
+            Medidos en máquinas reales por contribuyentes. Cada fila enlaza al informe completo y a las
+            ejecuciones en bruto.
+          </p>
+        ) : (
+          <p class="section-sub">
+            Aún no hay informes de campo. Ejecuta <code>fieldllm bench</code> y abre una pull request con
+            el JSON generado para ser el primero.
+          </p>
+        )
+      }
+    </div>
+
+    {
+      rows.length > 0 && (
+        <>
+          <div class="filters">
+            <input
+              id="filter-search"
+              type="search"
+              placeholder="Buscar GPU, CPU, modelo, runtime…"
+              aria-label="Buscar informes"
+            />
+            <select id="filter-runtime" aria-label="Filtrar por runtime">
+              <option value="">Todos los runtimes</option>
+              {runtimeOptions.map((runtime) => (
+                <option value={runtime}>{runtime}</option>
+              ))}
+            </select>
+            <select id="filter-short" aria-label="Filtrar por veredicto de chat corto">
+              <option value="">Chat corto · cualquier veredicto</option>
+              {verdictFilters.map((filter) => (
+                <option value={filter.value}>{filter.label}</option>
+              ))}
+            </select>
+            <select id="filter-long" aria-label="Filtrar por veredicto de contexto largo">
+              <option value="">Contexto largo · cualquier veredicto</option>
+              {verdictFilters.map((filter) => (
+                <option value={filter.value}>{filter.label}</option>
+              ))}
+            </select>
+            <span id="filter-count" class="filter-count" aria-live="polite">
+              {rows.length} de {rows.length}
+            </span>
+          </div>
+
+          <div class="export-bar">
+            <p class="export-note muted">
+              Las exportaciones incluyen solo las filas que coinciden con los filtros actuales. Conjunto de datos completo validado:{" "}
+              <a href={withBase("reports.json")} download>reports.json</a> (CC BY 4.0).
+            </p>
+            <div class="export-actions">
+              <button type="button" id="export-csv" class="button">Exportar CSV</button>
+              <button type="button" id="export-json" class="button">Exportar JSON</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="reports-table">
+              <thead>
+                <tr>
+                  <th>Dispositivo</th>
+                  <th>Modelo</th>
+                  <th>Runtime</th>
+                  <th>Chat corto</th>
+                  <th>Contexto largo (8k)</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(({ report, device, search, short, long, shortVerdict, longVerdict }) => (
+                  <tr
+                    data-report
+                    data-report-id={report.id}
+                    data-search={search}
+                    data-runtime={report.runtime.name}
+                    data-short={shortVerdict?.level ?? ""}
+                    data-long={longVerdict?.level ?? ""}
+                  >
+                    <td>
+                      <div class="cell-strong">{device}</div>
+                      <div class="cell-sub">
+                        {report.hardware.ramGb} GB RAM · {report.hardware.cpu.logicalCores} hilos
+                        {report.hardware.gpus[0]?.vramGb != null
+                          ? ` · ${report.hardware.gpus[0].vramGb} GB VRAM`
+                          : ""}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="cell-strong">
+                        <code>{report.model.id}</code>
+                      </div>
+                      <div class="cell-sub">
+                        {[
+                          report.model.parametersB != null ? `${report.model.parametersB}B` : null,
+                          report.model.quantization,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ") || "—"}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="cell-strong">{report.runtime.name}</div>
+                      <div class="cell-sub">
+                        {report.runtime.version ? `v${report.runtime.version} · ` : ""}
+                        {formatDateEs(report.createdAt)}
+                      </div>
+                    </td>
+                    <td>
+                      {short && shortVerdict ? (
+                        <>
+                          <span class={`badge ${shortVerdict.level}`}>{verdictLabelEs(shortVerdict.label)}</span>
+                          <div class="cell-sub">
+                            {formatTokPerSec(short.summary.decodeTokPerSecMedian)} · TTFT{" "}
+                            {formatMs(short.summary.ttftMsMedian)}
+                          </div>
+                        </>
+                      ) : (
+                        <span class="muted">—</span>
+                      )}
+                    </td>
+                    <td>
+                      {long && longVerdict ? (
+                        <>
+                          <span class={`badge ${longVerdict.level}`}>{verdictLabelEs(longVerdict.label)}</span>
+                          <div class="cell-sub">
+                            prefill {formatPrefill(long.summary.prefillTokPerSecMedian)} · TTFT{" "}
+                            {formatMs(long.summary.ttftMsMedian)} · decode{" "}
+                            {formatTokPerSec(long.summary.decodeTokPerSecMedian)}
+                          </div>
+                        </>
+                      ) : (
+                        <span class="muted">—</span>
+                      )}
+                    </td>
+                    <td class="cell-link">
+                      <a href={withBase(`reports/${report.id}/`)} aria-label={`Abrir informe ${report.id}`}>
+                        Detalles →
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )
+    }
+  </section>
+
+  <section class="cta-band" aria-label="Contribuir con un informe de campo">
+    <div>
+      <p class="eyebrow">Conjunto de datos abierto · revisado por una persona</p>
+      <h2>Tu máquina falta en el conjunto de datos.</h2>
+      <p>
+        Ejecuta un comando en una GPU, un portátil o una CPU antigua. Tu informe lo valida CI, lo revisa y
+        aprueba el maintainer, y recibe crédito con tu handle opcional de reporter.
+      </p>
+    </div>
+    <div class="cta-band-actions">
+      <a class="button primary" href={withBase("es/contribute/")}>Contribuir con un informe de campo</a>
+      <a class="button" href={SITE.goodFirstIssuesUrl} rel="noopener">Good first issues</a>
+    </div>
+  </section>
+
+  <section class="feature-grid" aria-label="Por qué fieldllm">
+    <article class="feature">
+      <span class="feature-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-7m6 7V4m6 16v-9m4 9H2"></path></svg>
+      </span>
+      <h3>Cargas de trabajo, no una puntuación única</h3>
+      <p>
+        El chat corto depende de la velocidad de decode. El RAG de contexto largo y los agentes de código
+        dependen del prefill y del tiempo hasta el primer token. Cada perfil recibe su propio veredicto.
+      </p>
+    </article>
+    <article class="feature">
+      <span class="feature-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"></path><path d="M9 12l2.2 2.2L15.5 10"></path></svg>
+      </span>
+      <h3>Medido, con procedencia</h3>
+      <p>
+        Cada informe registra el hardware exacto, runtime y versión, modelo y cuantización, ajustes y
+        ejecuciones en bruto. Sin números inventados en una hoja de cálculo.
+      </p>
+    </article>
+    <article class="feature">
+      <span class="feature-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.2"></circle><circle cx="6" cy="18" r="2.2"></circle><circle cx="18" cy="8" r="2.2"></circle><path d="M6 8.2v7.6M8.2 6h3.6a3 3 0 013 3v0a3 3 0 01-3 3H10a3 3 0 00-3 3v0"></path></svg>
+      </span>
+      <h3>Datos abiertos, fáciles de contribuir</h3>
+      <p>
+        Los informes son archivos JSON revisados en Git y publicados bajo CC BY 4.0. Ejecuta
+        <code>fieldllm bench</code> y luego <code>fieldllm submit report.json</code>: un comando, una
+        pull request y tu máquina está en el conjunto de datos.
+      </p>
+    </article>
+  </section>
+</Base>
+
+<script
+  is:inline
+  type="application/json"
+  id="reports-data"
+  set:html={JSON.stringify(exportRecords).replace(/</g, "\\u003c")}
+></script>
+
+<script is:inline>
+  (() => {
+    const rows = Array.from(document.querySelectorAll("tr[data-report]"));
+    if (rows.length === 0) return;
+
+    const search = document.getElementById("filter-search");
+    const runtime = document.getElementById("filter-runtime");
+    const shortFilter = document.getElementById("filter-short");
+    const longFilter = document.getElementById("filter-long");
+    const count = document.getElementById("filter-count");
+    if (!search || !runtime || !shortFilter || !longFilter || !count) return;
+
+    const apply = () => {
+      const query = search.value.trim().toLowerCase();
+      const runtimeValue = runtime.value;
+      const shortValue = shortFilter.value;
+      const longValue = longFilter.value;
+      let visible = 0;
+
+      for (const row of rows) {
+        const matchesSearch = query === "" || (row.dataset.search || "").includes(query);
+        const matchesRuntime = runtimeValue === "" || row.dataset.runtime === runtimeValue;
+        const matchesShort = shortValue === "" || row.dataset.short === shortValue;
+        const matchesLong = longValue === "" || row.dataset.long === longValue;
+        const show = matchesSearch && matchesRuntime && matchesShort && matchesLong;
+        row.hidden = !show;
+        if (show) visible += 1;
+      }
+      count.textContent = `${visible} de ${rows.length}`;
+    };
+
+    search.addEventListener("input", apply);
+    runtime.addEventListener("change", apply);
+    shortFilter.addEventListener("change", apply);
+    longFilter.addEventListener("change", apply);
+  })();
+</script>
+
+<script is:inline>
+  (() => {
+    const button = document.getElementById("copy-quickstart");
+    const code = document.getElementById("quickstart-code");
+    if (!button || !code) return;
+
+    button.addEventListener("click", async () => {
+      const text = code.textContent || "";
+      try {
+        await navigator.clipboard.writeText(text);
+        button.textContent = "Copiado";
+        button.classList.add("copied");
+        window.setTimeout(() => {
+          button.textContent = "Copiar";
+          button.classList.remove("copied");
+        }, 1600);
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        button.textContent = "Seleccionado — pulsa Ctrl+C";
+        window.setTimeout(() => {
+          button.textContent = "Copiar";
+        }, 2200);
+      }
+    });
+  })();
+</script>
+
+<script>
+  import { toCsv, type ExportRecord } from "fieldllm-core/export";
+
+  const dataElement = document.getElementById("reports-data");
+  const csvButton = document.getElementById("export-csv");
+  const jsonButton = document.getElementById("export-json");
+
+  if (dataElement && csvButton && jsonButton) {
+    let records: ExportRecord[] = [];
+    try {
+      records = JSON.parse(dataElement.textContent || "[]") as ExportRecord[];
+    } catch {
+      records = [];
+    }
+    const byId = new Map(records.map((record) => [record.reportId, record]));
+
+    const visibleRecords = (): ExportRecord[] => {
+      const selected: ExportRecord[] = [];
+      for (const row of Array.from(document.querySelectorAll("tr[data-report]"))) {
+        const tableRow = row as HTMLTableRowElement;
+        if (tableRow.hidden) continue;
+        const id = tableRow.dataset.reportId;
+        const record = id ? byId.get(id) : undefined;
+        if (record) selected.push(record);
+      }
+      return selected;
+    };
+
+    const download = (filename: string, mimeType: string, content: string): void => {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    const fileDate = (): string => new Date().toISOString().slice(0, 10);
+
+    csvButton.addEventListener("click", () => {
+      download(
+        `fieldllm-reports-${fileDate()}.csv`,
+        "text/csv;charset=utf-8",
+        toCsv(visibleRecords()),
+      );
+    });
+
+    jsonButton.addEventListener("click", () => {
+      const selected = visibleRecords();
+      const payload = {
+        schemaVersion: 1,
+        exportedAt: new Date().toISOString(),
+        count: selected.length,
+        records: selected,
+      };
+      download(
+        `fieldllm-reports-${fileDate()}.json`,
+        "application/json;charset=utf-8",
+        `${JSON.stringify(payload, null, 2)}\n`,
+      );
+    });
+  }
+</script>

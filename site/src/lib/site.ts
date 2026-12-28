@@ -4,6 +4,8 @@ export const SITE = {
   taglineEs: "Informes de campo para LLMs locales",
   description:
     "Crowdsourced, workload-based benchmarks that answer: will this model actually run well on my machine?",
+  descriptionEs:
+    "Benchmarks abiertos y basados en cargas que responden: ¿funcionará realmente bien este modelo en mi máquina?",
   repoUrl: "https://github.com/manustik/fieldllm",
   npmUrl: "https://www.npmjs.com/package/fieldllm",
   issuesUrl: "https://github.com/manustik/fieldllm/issues",
