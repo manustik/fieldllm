@@ -11,6 +11,7 @@ import {
 } from "fieldllm-core";
 import { formatMs, formatTokPerSec, verdictColor } from "./output.js";
 import { deviceLabel } from "./report.js";
+import { csvCell } from "fieldllm-core/export";
 
 export interface ComparisonProfile {
   profile: ProfileId;
@@ -223,4 +224,135 @@ export function formatComparisonMarkdown(rows: ComparisonRow[]): string {
 
 export function formatComparisonJson(rows: ComparisonRow[]): string {
   return JSON.stringify({ schemaVersion: 1, count: rows.length, reports: rows }, null, 2);
+}
+
+export const COMPARISON_SORT_KEYS = [
+  "date",
+  "device",
+  "model",
+  "runtime",
+  "reportId",
+  "reporter",
+] as const;
+export type ComparisonSortKey = (typeof COMPARISON_SORT_KEYS)[number];
+
+export interface ComparisonFilterOptions {
+  filter?: string;
+  sort?: string;
+}
+
+function comparisonSearchText(row: ComparisonRow): string {
+  return [
+    row.reportId,
+    row.date,
+    row.device,
+    row.ramGb,
+    row.runtime,
+    row.runtimeVersion ?? "",
+    row.modelId,
+    row.quantization ?? "",
+    row.parametersB ?? "",
+    row.reporter ?? "",
+    ...row.profiles.flatMap((profile) => [
+      profile.profile,
+      profile.verdict?.label ?? "",
+      profile.verdict?.level ?? "",
+    ]),
+  ]
+    .join(" ")
+    .toLowerCase();
+}
+
+export function parseComparisonSortKey(raw: string | undefined): ComparisonSortKey | undefined {
+  if (raw === undefined) return undefined;
+  if (!COMPARISON_SORT_KEYS.includes(raw as ComparisonSortKey)) {
+    throw new Error(
+      `Invalid --sort "${raw}". Expected one of: ${COMPARISON_SORT_KEYS.join(", ")}`,
+    );
+  }
+  return raw as ComparisonSortKey;
+}
+
+function comparisonSortValue(row: ComparisonRow, key: ComparisonSortKey): string {
+  switch (key) {
+    case "date":
+      return row.date;
+    case "device":
+      return row.device;
+    case "model":
+      return row.modelId;
+    case "runtime":
+      return `${row.runtime} ${row.runtimeVersion ?? ""}`;
+    case "reportId":
+      return row.reportId;
+    case "reporter":
+      return row.reporter ?? "";
+  }
+}
+
+export function filterAndSortComparisonRows(
+  rows: ComparisonRow[],
+  options: ComparisonFilterOptions = {},
+): ComparisonRow[] {
+  let result = rows;
+  const query = options.filter?.trim().toLowerCase() ?? "";
+  if (query) {
+    result = result.filter((row) => comparisonSearchText(row).includes(query));
+  }
+  const sortKey = parseComparisonSortKey(options.sort);
+  if (sortKey) {
+    result = [...result].sort((a, b) =>
+      comparisonSortValue(a, sortKey).localeCompare(comparisonSortValue(b, sortKey)),
+    );
+  }
+  return result;
+}
+
+const COMPARISON_CSV_COLUMNS = [
+  "report_id",
+  "date",
+  "device",
+  "ram_gb",
+  "runtime",
+  "runtime_version",
+  "model_id",
+  "quantization",
+  "parameters_b",
+  "reporter",
+  "short_chat_verdict",
+  "short_chat_ttft_ms",
+  "short_chat_decode_tok_s",
+  "long_context_verdict",
+  "long_context_ttft_ms",
+  "long_context_prefill_tok_s",
+  "long_context_decode_tok_s",
+] as const;
+
+export function formatComparisonCsv(rows: ComparisonRow[]): string {
+  const lines = [COMPARISON_CSV_COLUMNS.join(",")];
+  for (const row of rows) {
+    const short = profileFor(row, "short-chat");
+    const long = profileFor(row, "long-context");
+    const cells = [
+      row.reportId,
+      row.date,
+      row.device,
+      row.ramGb,
+      row.runtime,
+      row.runtimeVersion,
+      row.modelId,
+      row.quantization,
+      row.parametersB,
+      row.reporter,
+      short?.verdict?.label ?? null,
+      short?.ttftMs ?? null,
+      short?.decodeTokPerSec ?? null,
+      long?.verdict?.label ?? null,
+      long?.ttftMs ?? null,
+      long?.prefillTokPerSec ?? null,
+      long?.decodeTokPerSec ?? null,
+    ];
+    lines.push(cells.map((value) => csvCell(value)).join(","));
+  }
+  return `${lines.join("\r\n")}\r\n`;
 }

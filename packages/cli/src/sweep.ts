@@ -13,6 +13,8 @@ import { benchProfile, warmupModel } from "./bench.js";
 import { formatMs } from "./output.js";
 import { buildReport } from "./report.js";
 import { fetchRuntimeModelMeta, mergeModelMeta } from "./runtimes.js";
+import { readdirSync, readFileSync } from "node:fs";
+import { reportSchema, semanticReportProblems } from "fieldllm-core";
 
 export interface SweepOptions {
   baseUrl: string;
@@ -26,6 +28,7 @@ export interface SweepOptions {
   reporter?: string | null;
   notes?: string | null;
   skipWarmup?: boolean;
+  skipExisting?: boolean;
   force?: boolean;
   onProgress?: (message: string) => void;
 }
@@ -33,6 +36,7 @@ export interface SweepOptions {
 export interface SweepModelResult {
   model: string;
   ok: boolean;
+  skipped?: boolean;
   report?: Report;
   filePath?: string;
   error?: string;
@@ -42,6 +46,53 @@ export interface SweepOutcome {
   results: SweepModelResult[];
   reports: Report[];
   outDir: string;
+}
+
+function findExistingReport(
+  outDir: string,
+  modelId: string,
+  runtimeName: string,
+): { report: Report; filePath: string } | null {
+  let entries: string[];
+  try {
+    entries = readdirSync(outDir)
+      .filter((name) => name.endsWith(".json") && !name.startsWith("."))
+      .sort();
+  } catch {
+    return null;
+  }
+  for (const entry of entries) {
+    const filePath = path.join(outDir, entry);
+    try {
+      const parsed = reportSchema.safeParse(JSON.parse(readFileSync(filePath, "utf8")));
+      if (!parsed.success) continue;
+      if (semanticReportProblems(parsed.data).length > 0) continue;
+      if (parsed.data.model.id === modelId && parsed.data.runtime.name === runtimeName) {
+        return { report: parsed.data, filePath };
+      }
+    } catch {
+      // Ignore unreadable or non-report JSON files in the output directory.
+    }
+  }
+  return null;
+}
+
+export function buildSweepSummary(outcome: SweepOutcome): Record<string, unknown> {
+  return {
+    schemaVersion: 1,
+    outDir: outcome.outDir,
+    written: outcome.results.filter((result) => result.ok && !result.skipped).length,
+    skipped: outcome.results.filter((result) => result.skipped).length,
+    failed: outcome.results.filter((result) => !result.ok).length,
+    results: outcome.results.map((result) => ({
+      model: result.model,
+      ok: result.ok,
+      skipped: result.skipped ?? false,
+      ...(result.report ? { reportId: result.report.id } : {}),
+      ...(result.filePath ? { filePath: result.filePath } : {}),
+      ...(result.error ? { error: result.error } : {}),
+    })),
+  };
 }
 
 /**
@@ -60,6 +111,20 @@ export async function runSweep(options: SweepOptions): Promise<SweepOutcome> {
     const modelId = options.models[modelIndex] as string;
     progress(`model ${modelIndex + 1}/${options.models.length}: ${modelId}`);
     try {
+      if (options.skipExisting) {
+        const existing = findExistingReport(outDir, modelId, options.runtime.name);
+        if (existing) {
+          progress(`skipping ${modelId}: report already exists at ${existing.filePath}`);
+          results.push({
+            model: modelId,
+            ok: true,
+            skipped: true,
+            report: existing.report,
+            filePath: existing.filePath,
+          });
+          continue;
+        }
+      }
       const nativeMeta = await fetchRuntimeModelMeta(
         options.runtime.name,
         options.baseUrl,

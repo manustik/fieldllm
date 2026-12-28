@@ -6,10 +6,13 @@ import { reportSchema, type Report } from "fieldllm-core";
 import {
   buildComparisonRow,
   collectReportFiles,
+  filterAndSortComparisonRows,
+  formatComparisonCsv,
   formatComparisonJson,
   formatComparisonMarkdown,
   formatComparisonTable,
   loadReportsFromPaths,
+  parseComparisonSortKey,
 } from "../src/compare.js";
 
 const tempDirs: string[] = [];
@@ -270,5 +273,30 @@ describe("compare output formats", () => {
       reasons: ["Decode 12 tok/s"],
     });
     expect(parsed.reports[1]?.profiles.some((profile) => profile.profile === "long-context")).toBe(false);
+  });
+
+  it("filters and sorts comparison rows", () => {
+    expect(filterAndSortComparisonRows(rows, { filter: "lm-studio" })).toHaveLength(1);
+    expect(filterAndSortComparisonRows(rows, { filter: "USABLE" })).toHaveLength(2);
+    const byDateDescInput = filterAndSortComparisonRows(rows, { sort: "date" });
+    expect(byDateDescInput.map((row) => row.reportId)).toEqual([first.id, second.id]);
+    const byDateInputReversed = filterAndSortComparisonRows([...rows].reverse(), { sort: "date" });
+    expect(byDateInputReversed.map((row) => row.reportId)).toEqual([first.id, second.id]);
+    expect(filterAndSortComparisonRows(rows, { filter: "no-such-model" })).toEqual([]);
+    expect(parseComparisonSortKey(undefined)).toBeUndefined();
+    expect(() => parseComparisonSortKey("bogus")).toThrow(/Invalid --sort/);
+  });
+
+  it("prints comparison rows as CSV with RFC 4180 escaping", () => {
+    const csv = formatComparisonCsv(rows);
+    const lines = csv.split("\r\n");
+    expect(lines[0]).toBe(
+      "report_id,date,device,ram_gb,runtime,runtime_version,model_id,quantization,parameters_b,reporter,short_chat_verdict,short_chat_ttft_ms,short_chat_decode_tok_s,long_context_verdict,long_context_ttft_ms,long_context_prefill_tok_s,long_context_decode_tok_s",
+    );
+    expect(lines[1]).toContain("2026-12-17-test-gpu-llama3-2-1b-ollama-abcd");
+    expect(lines[1]).toContain(",ollama,0.40.23,llama3.2:1b,Q8_0,1.2,,Usable,1400,12,Sluggish,53100,124,7.6");
+    expect(lines[2]).toContain(",lm-studio,");
+    expect(lines[2]).toMatch(/,Usable,1400,12,,,,$/);
+    expect(csv.endsWith("\r\n")).toBe(true);
   });
 });

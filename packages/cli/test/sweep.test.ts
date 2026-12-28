@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { resolveRuntime, resolveTarget } from "../src/runtimes.js";
-import { runSweep } from "../src/sweep.js";
+import { buildSweepSummary, runSweep } from "../src/sweep.js";
 
 interface RecordedRequest {
   model: string;
@@ -190,6 +190,54 @@ describe("runSweep", () => {
     expect(requests.filter((request) => request.isWarmup)).toHaveLength(0);
     expect(requests).toHaveLength(2); // one failed run for broken:1b + one run for mock:1b
     expect(readdirSync(outDir).filter((file) => file.endsWith(".json"))).toHaveLength(1);
+  });
+  it("skips models with existing reports when skipExisting is enabled", async () => {
+    const { baseUrl, requests } = await startMockServer();
+    const outDir = makeOutDir();
+    const first = await runSweep({
+      baseUrl,
+      runtime: { name: "openai-compatible", version: "1.2.3" },
+      hardware,
+      models: ["mock:1b"],
+      profileIds: ["short-chat"],
+      outDir,
+      repeats: 1,
+    });
+    expect(first.results[0]?.ok).toBe(true);
+    const requestsBefore = requests.length;
+
+    const second = await runSweep({
+      baseUrl,
+      runtime: { name: "openai-compatible", version: "1.2.3" },
+      hardware,
+      models: ["mock:1b", "mock:3b"],
+      profileIds: ["short-chat"],
+      outDir,
+      repeats: 1,
+      skipExisting: true,
+    });
+    expect(second.results).toHaveLength(2);
+    expect(second.results[0]).toMatchObject({
+      model: "mock:1b",
+      ok: true,
+      skipped: true,
+    });
+    expect(second.results[1]?.ok).toBe(true);
+    expect(second.reports.map((report) => report.model.id)).toEqual(["mock:1b", "mock:3b"]);
+    expect(requests.slice(requestsBefore).map((request) => request.model)).toEqual(["mock:3b", "mock:3b"]);
+
+    const summary = buildSweepSummary(second);
+    expect(summary).toMatchObject({
+      schemaVersion: 1,
+      outDir,
+      written: 1,
+      skipped: 1,
+      failed: 0,
+    });
+    expect((summary.results as Array<Record<string, unknown>>)[0]).toMatchObject({
+      model: "mock:1b",
+      skipped: true,
+    });
   });
 });
 

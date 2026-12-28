@@ -100,7 +100,7 @@ fieldllm compare reports/ --markdown     # paste into an issue, PR or Discussion
 fieldllm compare a.json b.json --json
 ```
 
-`compare` accepts report files and/or directories of reports. Self-hosted reports from different runtimes compare cleanly because each row keeps its runtime version.
+- `compare` accepts report files and/or directories of reports. Self-hosted reports from different runtimes compare cleanly because each row keeps its runtime version. Use `--filter <text>` for a case-insensitive match over device, model, runtime, reporter and verdicts, `--sort <field>` (`date`, `device`, `model`, `runtime`, `reportId`, `reporter`) for deterministic ordering, and `--csv` for a spreadsheet-friendly CSV table (mutually exclusive with `--json`/`--markdown`).
 
 Export reports offline as a flat table for spreadsheets, notebooks and scripts:
 
@@ -117,7 +117,7 @@ Benchmark several models on one runtime endpoint and write one report per model:
 fieldllm sweep --models llama3.2:1b,llama3.2:3b --profiles short-chat --repeats 1 --out reports/
 ```
 
-`sweep` warms up each model once (unless `--skip-warmup`), writes `<id>.json` per successful model into `--out <dir>` (default: current directory), prints a comparison table at the end, and keeps going if a model fails (exiting non-zero after processing the rest). It accepts the same runtime/profile options as `bench` (`--runtime`, `--base-url`, `--profiles`, `--repeats`, `--context-tokens`, `--reporter`, `--notes`, `--force`). Each sweep targets one runtime endpoint; use `fieldllm compare` to compare reports produced by different runtimes.
+`sweep` warms up each model once (unless `--skip-warmup`), writes `<id>.json` per successful model into `--out <dir>` (default: current directory), prints a comparison table at the end, and keeps going if a model fails (exiting non-zero after processing the rest). It accepts the same runtime/profile options as `bench` (`--runtime`, `--base-url`, `--profiles`, `--repeats`, `--context-tokens`, `--reporter`, `--notes`, `--force`). `--skip-existing` skips models that already have a report for that runtime in `--out` (including it in the comparison), and `--json` prints a machine-readable execution summary to stdout. Each sweep targets one runtime endpoint; use `fieldllm compare` to compare reports produced by different runtimes.
 
 ## Share a field report
 
