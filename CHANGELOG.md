@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Added
 
+- CLI: `fieldllm export [paths...] [--format csv|jsonl] [--out <file>]` flattens report files and directories offline into CSV (default) or JSON Lines, reusing the shared `fieldllm-core` export records, RFC 4180 quoting and spreadsheet-formula-injection protection. Outputs to stdout by default or writes a file with `--out` (creating parent directories); with no paths it exports `data/reports`. Covered by CLI and core tests; documented in both READMEs and the CLI README.
 - Site: Atom feed at `/feed.xml` listing the 30 most recent reports with title, absolute report link, updated timestamp, model/runtime summary and verdicts; linked from the layout `<head>` (`rel="alternate"`) and footer, with base-aware absolute URLs.
 - CLI: runtime version detection now also reads vLLM `/version` (plain text or JSON) and llama.cpp server `/props` (`build_info`, with version fallbacks), alongside Ollama `/api/version`; `detect`, `bench` and `sweep` reports record the detected version. Best-effort lookups ignore missing, malformed, HTML or oversized responses; covered by mocked-server tests.
 - Site: Spanish versions of the Contribute and Methodology pages at `/es/contribute/` and `/es/methodology/`, with a language switch in the header and footer, localized navigation/footer copy and base-aware links. Thresholds and profile names still come from `fieldllm-core` so numbers stay identical to the English pages; English pages are unchanged. Closes #7.

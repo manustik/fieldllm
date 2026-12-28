@@ -115,3 +115,9 @@ export function toCsv(records: ExportRecord[]): string {
   }
   return `${lines.join("\r\n")}\r\n`;
 }
+
+/** Formats flat records as JSON Lines (one compact JSON object per line). */
+export function toJsonl(records: ExportRecord[]): string {
+  if (records.length === 0) return "";
+  return `${records.map((record) => JSON.stringify(record)).join("\n")}\n`;
+}

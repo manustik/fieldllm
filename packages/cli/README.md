@@ -24,6 +24,7 @@ fieldllm detect      # detected hardware + reachable local runtimes
 fieldllm bench       # measure the loaded model and write <id>.json
 fieldllm submit <id>.json   # validate the report and open a pull request (uses GitHub CLI gh)
 fieldllm compare reports/*.json   # compare reports side by side (--markdown / --json)
+fieldllm export data/reports --format csv --out reports.csv   # offline CSV/JSONL export
 fieldllm sweep --models a,b --out reports/   # one report per model on the current runtime
 fieldllm profiles    # list workload profiles
 fieldllm validate data/reports --field-only
@@ -65,7 +66,8 @@ fieldllm compare a.json b.json --json      # machine-readable comparison
 fieldllm sweep --models llama3.2:1b,llama3.2:3b --profiles short-chat --repeats 1 --out reports/
 ```
 
-- `compare` loads report files and/or directories and shows verdicts, TTFT, prefill, decode, hardware, model and runtime; missing profiles render as `—`.
+- `compare` loads report files and/or directories and shows verdicts, TTFT, prefill, decode, hardware, model and runtime; missing profiles render as `-`.
+- `export` flattens report files and/or directories offline into CSV (`--format csv`, default) or JSON Lines (`--format jsonl`) for spreadsheets, notebooks and scripts. It uses the same RFC 4180 quoting and spreadsheet-formula-injection protection as the site export, writes to stdout by default, and accepts `--out <file>` (parent directories are created); with no paths it exports `data/reports`. CSV always includes the column header; JSONL writes one flat record per line.
 - `sweep` runs a matrix of comma-separated `--models` against one runtime endpoint, warming up each model once (unless `--skip-warmup`), writing `<id>.json` per successful model into `--out <dir>` (default: current directory), and printing a comparison table. It continues when a model fails and exits non-zero if any model failed. Options: `--runtime`, `--base-url`, `--profiles`, `--repeats`, `--context-tokens`, `--reporter`, `--notes`, `--force`, `--skip-warmup`.
 
 ## Share your report
