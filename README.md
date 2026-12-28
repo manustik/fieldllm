@@ -82,6 +82,7 @@ Other commands:
 ```bash
 fieldllm submit <report.json> [--repo <owner/name>] [--dry-run]
 fieldllm compare <report.json|dir> [...] [--markdown|--json]
+fieldllm export [paths...] [--format csv|jsonl] [--out <file>]
 fieldllm sweep --models llama3.2:1b,llama3.2:3b --out reports/
 fieldllm validate data/reports --field-only
 fieldllm profiles
@@ -100,6 +101,15 @@ fieldllm compare a.json b.json --json
 ```
 
 `compare` accepts report files and/or directories of reports. Self-hosted reports from different runtimes compare cleanly because each row keeps its runtime version.
+
+Export reports offline as a flat table for spreadsheets, notebooks and scripts:
+
+```bash
+fieldllm export data/reports --format csv --out reports.csv
+fieldllm export data/reports --format jsonl > reports.jsonl
+```
+
+`export` accepts report files and/or directories (defaults to `data/reports`). CSV is the default format and includes the column header; JSONL writes one compact flat record per line. Both reuse the RFC 4180 quoting and spreadsheet-formula-injection protection from the site export. Output goes to stdout unless `--out <file>` is given (parent directories are created).
 
 Benchmark several models on one runtime endpoint and write one report per model:
 

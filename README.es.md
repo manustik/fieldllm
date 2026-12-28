@@ -77,6 +77,8 @@ Compara informes locales lado a lado (veredicto por perfil, TTFT, prefill, decod
 fieldllm compare reports/*.json
 fieldllm compare reports/ --markdown
 fieldllm compare a.json b.json --json
+fieldllm export data/reports --format csv --out reports.csv
+fieldllm export data/reports --format jsonl > reports.jsonl
 ```
 
 Evalúa varios modelos en un mismo runtime y genera un informe por modelo:
@@ -86,6 +88,8 @@ fieldllm sweep --models llama3.2:1b,llama3.2:3b --profiles short-chat --repeats 
 ```
 
 `sweep` calienta cada modelo una vez (salvo `--skip-warmup`), escribe `<id>.json` por modelo correcto en `--out <dir>` (por defecto el directorio actual), imprime una tabla comparativa al final y continúa si un modelo falla (sale con código 1 al terminar). Acepta las mismas opciones de runtime/perfil que `bench` (`--runtime`, `--base-url`, `--profiles`, `--repeats`, `--context-tokens`, `--reporter`, `--notes`, `--force`). Cada sweep apunta a un único endpoint; usa `fieldllm compare` para comparar informes de runtimes distintos.
+
+`export` convierte informes individuales o directorios completos en CSV (`--format csv`, por defecto) o JSON Lines (`--format jsonl`) sin conexión, con las mismas columnas, escape RFC 4180 y protección contra inyección de fórmulas que la exportación de la web. Escribe a stdout por defecto o a `--out <file>` (crea los directorios padre); si no se pasan rutas exporta `data/reports`. El CSV incluye siempre la cabecera y cada línea JSONL es un objeto plano por informe.
 
 ## Compartir un informe de campo
 

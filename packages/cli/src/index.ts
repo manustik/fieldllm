@@ -45,6 +45,7 @@ import {
 } from "./runtimes.js";
 import { DEFAULT_SUBMIT_REPO, submitReportFile } from "./submit.js";
 import { runSweep } from "./sweep.js";
+import { buildExportOutput, parseExportFormat } from "./export.js";
 import { validatePaths } from "./validate.js";
 
 const BOOLEAN_FLAGS = new Set([
@@ -164,6 +165,11 @@ Usage:
       Compare local reports side by side (verdicts, TTFT, prefill, decode, hardware/model/runtime).
       --markdown             Print a Markdown table for issues, pull requests and discussions
       --json                 Print the comparison as JSON
+
+  fieldllm export [paths...] [--format <csv|jsonl>] [--out <file>]
+      Export report files or directories offline as a flat CSV or JSONL table (default: data/reports).
+      --format <csv|jsonl>   Output format (default: csv)
+      --out <file|->         Write to a file instead of stdout ("-" prints to stdout)
 
   fieldllm sweep [options]
       Benchmark several models on one runtime endpoint and write one report per model.
@@ -354,6 +360,27 @@ async function cmdCompare(
     return 0;
   }
   console.log(formatComparisonTable(rows));
+  return 0;
+}
+
+function cmdExport(
+  positionals: string[],
+  flags: Record<string, string | boolean>,
+): number {
+  const targets = positionals.length > 0 ? positionals : ["data/reports"];
+  const format = parseExportFormat(stringFlag(flags, "format"));
+  const exported = buildExportOutput(targets, format);
+  const out = stringFlag(flags, "out");
+  if (out && out !== "-") {
+    const destination = path.resolve(out);
+    mkdirSync(path.dirname(destination), { recursive: true });
+    writeFileSync(destination, exported.output, "utf8");
+    console.error(
+      `Exported ${exported.count} report(s) as ${format.toUpperCase()} to ${destination}`,
+    );
+    return 0;
+  }
+  process.stdout.write(exported.output);
   return 0;
 }
 
@@ -676,6 +703,8 @@ async function main(argv: string[]): Promise<number> {
       return cmdValidate(rest, flags);
     case "compare":
       return cmdCompare(rest, flags);
+    case "export":
+      return cmdExport(rest, flags);
     case "sweep":
       return cmdSweep(flags);
     case "submit":

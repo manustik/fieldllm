@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CSV_COLUMNS, buildExportRecord, csvCell, toCsv } from "../src/export.js";
+import { CSV_COLUMNS, buildExportRecord, csvCell, toCsv, toJsonl } from "../src/export.js";
 import { reportSchema } from "../src/index.js";
 
 const examplePath = path.resolve(
@@ -130,5 +130,21 @@ describe("toCsv", () => {
     expect(csv.endsWith("\r\n")).toBe(true);
     expect(csv.split("\r\n")).toHaveLength(2);
     expect(csv.split("\r\n")[0]).toContain("report_id,date,device");
+  });
+});
+
+describe("toJsonl", () => {
+  it("writes one compact JSON object per record with a trailing newline", () => {
+    const record = buildExportRecord(loadExample());
+    const jsonl = toJsonl([record, record]);
+    expect(jsonl.endsWith("\n")).toBe(true);
+    const lines = jsonl.trimEnd().split("\n");
+    expect(lines).toHaveLength(2);
+    expect(JSON.parse(lines[0]!)).toEqual(record);
+    expect(JSON.parse(lines[1]!)).toEqual(record);
+  });
+
+  it("returns an empty string for an empty selection", () => {
+    expect(toJsonl([])).toBe("");
   });
 });
