@@ -17,6 +17,8 @@ import {
 import { benchProfile, promptTruncationWarning, warmupModel } from "./bench.js";
 import {
   buildComparisonRow,
+  filterAndSortComparisonRows,
+  formatComparisonCsv,
   formatComparisonJson,
   formatComparisonMarkdown,
   formatComparisonTable,
@@ -44,7 +46,7 @@ import {
   resolveTarget,
 } from "./runtimes.js";
 import { DEFAULT_SUBMIT_REPO, submitReportFile } from "./submit.js";
-import { runSweep } from "./sweep.js";
+import { buildSweepSummary, runSweep } from "./sweep.js";
 import { buildExportOutput, parseExportFormat } from "./export.js";
 import { runDoctor } from "./doctor.js";
 import { validatePaths } from "./validate.js";
@@ -56,8 +58,10 @@ const BOOLEAN_FLAGS = new Set([
   "markdown",
   "field-only",
   "skip-warmup",
+  "skip-existing",
   "force",
   "dry-run",
+  "csv",
 ]);
 
 interface ParsedArgs {
@@ -166,10 +170,13 @@ Usage:
       --repo <owner/name>    Target repository (default: manustik/fieldllm)
       --dry-run              Validate the report and print the planned PR without calling GitHub
 
-  fieldllm compare <report.json|dir> [...] [--json|--markdown]
+  fieldllm compare <report.json|dir> [...] [--json|--markdown|--csv] [--filter <text>] [--sort <field>]
       Compare local reports side by side (verdicts, TTFT, prefill, decode, hardware/model/runtime).
       --markdown             Print a Markdown table for issues, pull requests and discussions
       --json                 Print the comparison as JSON
+      --csv                  Print the filtered/sorted comparison as CSV
+      --filter <text>        Case-insensitive filter over device, model, runtime, reporter and verdicts
+      --sort <field>         Sort by date, device, model, runtime, reportId or reporter
 
   fieldllm export [paths...] [--format <csv|jsonl>] [--out <file>]
       Export report files or directories offline as a flat CSV or JSONL table (default: data/reports).
@@ -188,7 +195,9 @@ Usage:
       --notes <text>         Optional free-form note (max 2000 characters) for every report
       --out <dir>            Directory for report files (default: current directory)
       --force                Overwrite existing report files
+      --skip-existing        Skip models that already have a report for this runtime in --out
       --skip-warmup          Skip the untimed warm-up request for each model
+      --json                 Print a machine-readable JSON summary to stdout
 
   fieldllm schema [--out <file>]
       Print the JSON Schema for report files.
@@ -402,14 +411,21 @@ async function cmdCompare(
   flags: Record<string, string | boolean>,
 ): Promise<number> {
   if (positionals.length === 0) {
-    throw new Error("Usage: fieldllm compare <report.json|directory> [...] [--json|--markdown]");
+    throw new Error("Usage: fieldllm compare <report.json|directory> [...] [--json|--markdown|--csv]");
   }
+  if (flags.filter === true) throw new Error("--filter requires a value");
+  if (flags.sort === true) throw new Error("--sort requires a value");
   const asJson = flags.json === true;
   const asMarkdown = flags.markdown === true;
-  if (asJson && asMarkdown) throw new Error("Choose either --json or --markdown, not both.");
+  const asCsv = flags.csv === true;
+  const selectedFormats = [asJson, asMarkdown, asCsv].filter(Boolean).length;
+  if (selectedFormats > 1) throw new Error("Choose only one of --json, --markdown or --csv.");
 
   const reports = loadReportsFromPaths(positionals);
-  const rows = reports.map(buildComparisonRow);
+  const rows = filterAndSortComparisonRows(reports.map(buildComparisonRow), {
+    filter: stringFlag(flags, "filter"),
+    sort: stringFlag(flags, "sort"),
+  });
 
   if (asJson) {
     process.stdout.write(`${formatComparisonJson(rows)}\n`);
@@ -417,6 +433,10 @@ async function cmdCompare(
   }
   if (asMarkdown) {
     console.log(formatComparisonMarkdown(rows));
+    return 0;
+  }
+  if (asCsv) {
+    process.stdout.write(formatComparisonCsv(rows));
     return 0;
   }
   console.log(formatComparisonTable(rows));
@@ -453,6 +473,8 @@ async function cmdSweep(flags: Record<string, string | boolean>): Promise<number
   const reporter = stringFlag(flags, "reporter") ?? null;
   const notes = stringFlag(flags, "notes") ?? null;
   const skipWarmup = flags["skip-warmup"] === true;
+  const skipExisting = flags["skip-existing"] === true;
+  const asJson = flags.json === true;
   const force = flags.force === true;
   const repeatsFlag = positiveIntFlag(flags, "repeats");
   const contextTokensFlag = positiveIntFlag(flags, "context-tokens");
@@ -528,6 +550,7 @@ async function cmdSweep(flags: Record<string, string | boolean>): Promise<number
     reporter,
     notes,
     skipWarmup,
+    skipExisting,
     force,
     onProgress: progress,
   });
@@ -543,7 +566,9 @@ async function cmdSweep(flags: Record<string, string | boolean>): Promise<number
     }
   }
 
-  if (outcome.reports.length > 0) {
+  if (asJson) {
+    process.stdout.write(`${JSON.stringify(buildSweepSummary(outcome), null, 2)}\n`);
+  } else if (outcome.reports.length > 0) {
     console.log("");
     console.log(formatComparisonTable(outcome.reports.map(buildComparisonRow)));
     console.log("");
@@ -554,11 +579,10 @@ async function cmdSweep(flags: Record<string, string | boolean>): Promise<number
   }
 
   const failed = outcome.results.filter((result) => !result.ok);
-  if (failed.length > 0) {
+  if (failed.length > 0 && !asJson) {
     console.error(yellow(`${failed.length} model(s) failed; see errors above.`));
-    return 1;
   }
-  return 0;
+  return failed.length > 0 ? 1 : 0;
 }
 
 async function cmdBench(flags: Record<string, string | boolean>): Promise<number> {

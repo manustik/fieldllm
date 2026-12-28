@@ -6,9 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Security
+
+- Updated transitive site-build dependencies via pnpm overrides (`css-select@7.0.0`, `css-what@8.1.0`, `domhandler@6.0.1`, `domutils@4.1.2`, `nth-check@3.0.1`) to clear the Dependabot/npm audit advisories (domutils/css-what; 2 high + 7 moderate). `pnpm audit` reports no known vulnerabilities and the site still builds and tests pass.
+
 ### Added
 
 - CLI: `fieldllm doctor [--json] [--runtime <name>] [--base-url <url>] [--model <id>]` diagnoses hardware, local runtime reachability/version, loaded models, model metadata and context window (llama.cpp `/props`, Ollama `/api/ps` or `OLLAMA_CONTEXT_LENGTH`, LM Studio `/api/v0/models`, OpenAI `/v1/models`), prints actionable recommendations and exits non-zero when not ready to benchmark. Covered by mocked-server tests and documented in both READMEs and the CLI README.
+- CLI: `fieldllm compare` now supports case-insensitive `--filter <text>` (device, model, runtime, reporter, verdicts), deterministic `--sort <field>` (`date`, `device`, `model`, `runtime`, `reportId`, `reporter`) and `--csv` output (RFC 4180 escaping, formula-injection protection via `fieldllm-core/export`). `fieldllm sweep` now supports `--skip-existing` to reuse existing reports for the selected runtime in `--out` and `--json` for a machine-readable summary with written/skipped/failed counts and per-model results. Docs updated in both READMEs and the CLI README; covered by new compare/sweep tests.
 - Site/docs: Spanish homepage at `/es/` with translated hero, stats, report table, filters, export controls, feature cards, localized dates/verdict labels (`Fluido`, `Usable`, `Lento`, `No recomendado`) and language-switch/nav links across English and Spanish pages. Added [`docs/runtimes.es.md`](docs/runtimes.es.md), linked from the Spanish methodology page and `README.es.md` (English [`docs/runtimes.md`](docs/runtimes.md) remains available). Closes F3/F4.
 - CLI: `fieldllm export [paths...] [--format csv|jsonl] [--out <file>]` flattens report files and directories offline into CSV (default) or JSON Lines, reusing the shared `fieldllm-core` export records, RFC 4180 quoting and spreadsheet-formula-injection protection. Outputs to stdout by default or writes a file with `--out` (creating parent directories); with no paths it exports `data/reports`. Covered by CLI and core tests; documented in both READMEs and the CLI README.
 - Site: Atom feed at `/feed.xml` listing the 30 most recent reports with title, absolute report link, updated timestamp, model/runtime summary and verdicts; linked from the layout `<head>` (`rel="alternate"`) and footer, with base-aware absolute URLs.
