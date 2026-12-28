@@ -69,6 +69,16 @@ fieldllm bench --profiles short-chat --repeats 1
 
 Comandos de `submit`: `fieldllm submit <report.json> [--repo <owner/name>] [--dry-run]`.
 
+## Diagnóstico
+
+```bash
+fieldllm doctor                    # diagnostica hardware, runtimes, modelos y ventana de contexto
+fieldllm doctor --json             # informe legible por máquinas
+fieldllm doctor --runtime llama-cpp --model llama3.2:3b
+```
+
+`doctor` comprueba el hardware, sondea los runtimes locales disponibles (o los indicados con `--runtime`/`--base-url`), lista los modelos cargados, consulta sus metadatos e intenta leer la ventana de contexto del runtime (`/props` de llama.cpp, `/api/ps` de Ollama o `OLLAMA_CONTEXT_LENGTH`, `/api/v0/models` de LM Studio y `/v1/models` cuando lo expone). Avisa si no hay runtime o modelo disponible o si la ventana de contexto parece pequeña para el prompt `long-context` de ~8k, propone recomendaciones prácticas y solo sale con código `0` cuando está listo para medir (`--json` imprime el mismo diagnóstico como datos estructurados).
+
 ## Comparar y barrer modelos
 
 Compara informes locales lado a lado (veredicto por perfil, TTFT, prefill, decode, hardware, modelo y runtime):
