@@ -35,3 +35,30 @@ export function gpuLabel(report: Report): string {
   if (report.hardware.gpus.length === 0) return "CPU only";
   return report.hardware.gpus.map((gpu) => gpu.name).join(" + ");
 }
+
+export function gpuLabelEs(report: Report): string {
+  if (report.hardware.gpus.length === 0) return "Solo CPU";
+  return report.hardware.gpus.map((gpu) => gpu.name).join(" + ");
+}
+
+export function formatDateEs(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString("es-ES", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+const VERDICT_LABELS_ES: Record<string, string> = {
+  Smooth: "Fluido",
+  Usable: "Usable",
+  Sluggish: "Lento",
+  "Not recommended": "No recomendado",
+};
+
+export function verdictLabelEs(label: string): string {
+  return VERDICT_LABELS_ES[label] ?? label;
+}
