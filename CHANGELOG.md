@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Security
+
+- Updated transitive site-build dependencies via pnpm overrides (`css-select@7.0.0`, `css-what@8.1.0`, `domhandler@6.0.1`, `domutils@4.1.2`, `nth-check@3.0.1`) to clear the Dependabot/npm audit advisories (domutils/css-what; 2 high + 7 moderate). `pnpm audit` reports no known vulnerabilities and the site still builds and tests pass.
+
 ### Added
 
 - CLI: `fieldllm compare` now supports case-insensitive `--filter <text>` (device, model, runtime, reporter, verdicts), deterministic `--sort <field>` (`date`, `device`, `model`, `runtime`, `reportId`, `reporter`) and `--csv` output (RFC 4180 escaping, formula-injection protection via `fieldllm-core/export`). `fieldllm sweep` now supports `--skip-existing` to reuse existing reports for the selected runtime in `--out` and `--json` for a machine-readable summary with written/skipped/failed counts and per-model results. Docs updated in both READMEs and the CLI README; covered by new compare/sweep tests.
